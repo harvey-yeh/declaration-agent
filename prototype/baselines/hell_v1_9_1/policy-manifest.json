@@ -1,0 +1,19 @@
+{
+  "prefix": "f191_",
+  "source_hashes": {
+    "ai_player.py": "1dd1b1869d5ba26308af352c53c8236ca56576e775e7c150d3ce829e2601efee",
+    "hell_ai.py": "514657316917c39f248919fc8aed062119573f1e5a018513aef93345c33e97e6",
+    "combo_book.py": "7b15c41dca43b4d3c7edcefbb575b4e0341d6a85869ce28617b95ac0cbb45a36",
+    "combo_plans.py": "35a2cd468aef579297c0eeddcca231b1aa8d944960b0f5272dc71b86b543f96b",
+    "combo_references.py": "bdd97fe841eb0fca8fe133aea6c5e0e8b4fe5cebee580b20928f7b6e981c9b6a",
+    "combo_evidence.py": "0f7fdda775413827669c21dc58ac929f783e129a355eddf85a66661760451640"
+  },
+  "frozen_hashes": {
+    "f191_ai_player.py": "1a82b017419692b20b9261405dcafa0575398842316b2066ad6357712e5c0722",
+    "f191_combo_book.py": "18248b5fc0a9ed5c670aa9514d17d3c2431aee8cd5c1ce150fd2c8dad8a11a34",
+    "f191_combo_evidence.py": "f53af18a8ac40ad030190987a23a8ae4240f39c767b2b45c1f2e3acebc9cc28e",
+    "f191_combo_plans.py": "6bf002e0d9e46a832506fe283d296e8abdf15f3093bd9fd6d17fb33e1baa160c",
+    "f191_combo_references.py": "bf06ee5336a1e0a533dcf48609a4b1881e332401d980ece3b4f0d94a071478f6",
+    "f191_hell_ai.py": "84e2dc1aa06af8a1ff48f7cc59a40a89dad613a82bd82ab5e01a25e572c129ff"
+  }
+}

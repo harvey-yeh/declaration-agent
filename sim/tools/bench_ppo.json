@@ -1,0 +1,71 @@
+{
+ "checkpoint": "E:\\\u5361\u724c\u904a\u6232\\sim\\runs\\ygo03\\checkpoints\\policy-000680.pt",
+ "rows": 39633,
+ "bf16_logp": {
+  "mean": 0.002748920815065503,
+  "p99": 0.016225283965468407,
+  "max": 0.046291351318359375
+ },
+ "results": [
+  {
+   "variant": "classic fp32 2x256",
+   "seconds": 35.14,
+   "per_1k_rows": 0.887,
+   "peak_gb": 2.08,
+   "steps": 310,
+   "kl": 0.0136,
+   "clip": 0.129,
+   "value_loss": 0.1193
+  },
+  {
+   "variant": "packed fp32 2x256",
+   "seconds": 31.23,
+   "per_1k_rows": 0.788,
+   "peak_gb": 1.18,
+   "steps": 310,
+   "kl": 0.0135,
+   "clip": 0.126,
+   "value_loss": 0.1186
+  },
+  {
+   "variant": "packed bf16 2x256",
+   "seconds": 18.73,
+   "per_1k_rows": 0.472,
+   "peak_gb": 0.74,
+   "steps": 310,
+   "kl": 0.0135,
+   "clip": 0.127,
+   "value_loss": 0.1176
+  },
+  {
+   "variant": "packed bf16 2x512",
+   "seconds": 15.41,
+   "per_1k_rows": 0.389,
+   "peak_gb": 1.35,
+   "steps": 156,
+   "kl": 0.01,
+   "clip": 0.098,
+   "value_loss": 0.149
+  },
+  {
+   "variant": "packed bf16 1x512",
+   "seconds": 8.71,
+   "per_1k_rows": 0.22,
+   "peak_gb": 1.35,
+   "steps": 78,
+   "kl": 0.0089,
+   "clip": 0.087,
+   "value_loss": 0.2403
+  },
+  {
+   "variant": "packed bf16 1x1024",
+   "seconds": 7.84,
+   "per_1k_rows": 0.198,
+   "peak_gb": 2.57,
+   "steps": 39,
+   "kl": 0.0065,
+   "clip": 0.064,
+   "value_loss": 0.2943
+  }
+ ]
+}

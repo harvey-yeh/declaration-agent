@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "engine.py": "110f12c3d355318288f9daa33ea4b384781233e34a56739a7d55e0090f6f52fc",
+    "cards.py": "53f4f3db0eb85f0a3e70f2d624fa5dff939d7c4a3f1536dd27a8397cf68febea",
+    "card_controls.py": "09d2d007b8c3404792510d47ceb5a8e5dabd992d737e460cb7f1d2bd8598b790"
+  },
+  "games": 200,
+  "first_seed": 7000001,
+  "policy": "uniform random, Random(seed*7+seat)"
+}

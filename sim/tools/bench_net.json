@@ -1,0 +1,79 @@
+[
+  {
+    "width": 128,
+    "layers": 2,
+    "heads": 4,
+    "parameters": 897258,
+    "infer_ms": 9.1,
+    "update_seconds_8k": 1.98,
+    "projected_update_seconds": 24.7,
+    "gpu_busy": 0.62,
+    "peak_gb": 1.25
+  },
+  {
+    "width": 192,
+    "layers": 2,
+    "heads": 6,
+    "parameters": 1923370,
+    "infer_ms": 9.1,
+    "update_seconds_8k": 1.91,
+    "projected_update_seconds": 24.2,
+    "gpu_busy": 0.61,
+    "peak_gb": 2.0
+  },
+  {
+    "width": 256,
+    "layers": 2,
+    "heads": 8,
+    "parameters": 3334506,
+    "infer_ms": 8.8,
+    "update_seconds_8k": 2.44,
+    "projected_update_seconds": 27.6,
+    "gpu_busy": 0.66,
+    "peak_gb": 2.27
+  },
+  {
+    "width": 192,
+    "layers": 3,
+    "heads": 6,
+    "parameters": 2368234,
+    "infer_ms": 9.7,
+    "update_seconds_8k": 2.56,
+    "projected_update_seconds": 28.4,
+    "gpu_busy": 0.67,
+    "peak_gb": 2.27
+  },
+  {
+    "width": 256,
+    "layers": 3,
+    "heads": 8,
+    "parameters": 4124266,
+    "infer_ms": 12.5,
+    "update_seconds_8k": 3.27,
+    "projected_update_seconds": 33.0,
+    "gpu_busy": 0.74,
+    "peak_gb": 3.21
+  },
+  {
+    "width": 320,
+    "layers": 3,
+    "heads": 8,
+    "parameters": 6363626,
+    "infer_ms": 14.4,
+    "update_seconds_8k": 4.45,
+    "projected_update_seconds": 40.5,
+    "gpu_busy": 0.8,
+    "peak_gb": 3.7
+  },
+  {
+    "width": 384,
+    "layers": 3,
+    "heads": 8,
+    "parameters": 9086314,
+    "infer_ms": 17.5,
+    "update_seconds_8k": 5.4,
+    "projected_update_seconds": 46.6,
+    "gpu_busy": 0.85,
+    "peak_gb": 4.23
+  }
+]

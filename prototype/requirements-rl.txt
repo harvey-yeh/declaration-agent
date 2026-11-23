@@ -1,0 +1,4 @@
+# Install in .rl-venv, separate from the game and packaging environments.
+--index-url https://download.pytorch.org/whl/cpu
+torch==2.7.1
+numpy>=1.24,<3

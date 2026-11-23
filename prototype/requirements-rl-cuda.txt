@@ -1,0 +1,4 @@
+# Same algorithm version as the isolated CPU environment, CUDA 12.8 build.
+--index-url https://download.pytorch.org/whl/cu128
+torch==2.7.1+cu128
+numpy==2.2.6

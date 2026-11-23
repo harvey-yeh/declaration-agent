@@ -1,0 +1,13 @@
+# training output, environments, build products
+sim/runs/
+sim/build*/
+prototype/.rl-venv/
+prototype/.rl-cuda-venv/
+prototype/ai_lab/
+__pycache__/
+*.pyc
+*.pyd
+*.obj
+*.log
+stop.request
+pause.request

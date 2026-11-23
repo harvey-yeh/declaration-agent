@@ -1,0 +1,6321 @@
+{
+  "cards": {
+    "SA": {
+      "code": "SA",
+      "name": "鏡像祕術",
+      "category": "spell",
+      "effect": "複製對手上回合成功的卷軸，但不可複製黑桃A；失敗或被無效的卷軸不計，唯紅心二失敗仍可複製，黑桃K按跳過回合特例計入。本回合使用，每回合最多成功一次；被無效可重試，成功後不得藉黑二回收重用。絕不可於敵回合發動。",
+      "value": 7.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\", \"resource\"]"
+    },
+    "S2": {
+      "code": "S2",
+      "name": "祕術復甦",
+      "category": "special",
+      "effect": "捨二手牌，從任一輪迴取一卷軸；敵方須盲指名或交由對方選。暫停操作時，付代價並完成選擇後立即回收到手，原動作仍暫停。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"special\", \"deck\", \"engine\"]"
+    },
+    "S3": {
+      "code": "S3",
+      "name": "靈魄合體",
+      "category": "upper",
+      "effect": "合體：同族兩素材召九，三種不同點數召十；至少一素材在己場。同種合體怪可重複召喚。一般合體解除按原投入素材產生全新虛擬副本；梅花Q定義中的合體解除改用目前花色的六六／六七八。",
+      "value": 9.0,
+      "reserve_card": 0,
+      "tags": "[\"upper\", \"deck\", \"engine\"]"
+    },
+    "S4": {
+      "code": "S4",
+      "name": "惑心之術",
+      "category": "spell",
+      "effect": "棄一血、敵抽二，奪取敵戰靈至本回合結束；敵黑桃合體免疫。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "S5": {
+      "code": "S5",
+      "name": "連擊之勢",
+      "category": "spell",
+      "effect": "棄二血，本回合己方戰靈多一次攻擊（含後登場者）。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "S6": {
+      "code": "S6",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 3.0,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"S_tribe\"]"
+    },
+    "S7": {
+      "code": "S7",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 3.7,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"S_tribe\"]"
+    },
+    "S8": {
+      "code": "S8",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 4.4,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"S_tribe\"]"
+    },
+    "S9": {
+      "code": "S9",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 5.1,
+      "reserve_card": 1,
+      "tags": "[\"monster\", \"reserve\", \"material\", \"S_tribe\"]"
+    },
+    "S10": {
+      "code": "S10",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 5.8,
+      "reserve_card": 1,
+      "tags": "[\"monster\", \"reserve\", \"material\", \"S_tribe\"]"
+    },
+    "SJ": {
+      "code": "SJ",
+      "name": "光輝屏障",
+      "category": "spell",
+      "effect": "敵方專屬兩回合不能攻擊你。可再發動刷新；成功時舊光輝屏障進輪迴，己方最多一張持續在場。",
+      "value": 6.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "SQ": {
+      "code": "SQ",
+      "name": "巧取豪奪",
+      "category": "spell",
+      "effect": "首攻首回合禁用。雙方亮全部手牌，己先取一、敵再取一；不可取回剛被拿走的牌。",
+      "value": 6.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "SK": {
+      "code": "SK",
+      "name": "回合掠奪",
+      "category": "spell",
+      "effect": "棄二血，直接跳過對手回合，進入下一個己方回合並抽牌、重置攻擊與通常召喚。對手不抽牌，期間不檢手牌上限。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "HA": {
+      "code": "HA",
+      "name": "大地回春",
+      "category": "spell",
+      "effect": "捨一手牌，對手抽一；指定玩家回一血。",
+      "value": 5.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "H2": {
+      "code": "H2",
+      "name": "神之宣諭",
+      "category": "special",
+      "effect": "棄二血，可無效雙方場上任一張覆蓋或打開牌：普通怪獸、覆蓋牌進入輪迴；合體／儀式解除並還原素材。亦可無效待結算效果、召喚、單次抽牌或解除已成立禁攻；域被宣不發離場炸。不可被封。多個禁攻來源須分別解除。",
+      "value": 10.0,
+      "reserve_card": 0,
+      "tags": "[\"special\", \"deck\", \"defense\"]"
+    },
+    "H3": {
+      "code": "H3",
+      "name": "慾望之泉",
+      "category": "spell",
+      "effect": "抽二。",
+      "value": 7.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\", \"resource\"]"
+    },
+    "H4": {
+      "code": "H4",
+      "name": "靈魂喚醒",
+      "category": "spell",
+      "effect": "從任一輪迴特召戰靈；敵方須盲指名或交由對方選。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "H5": {
+      "code": "H5",
+      "name": "攻守兼備",
+      "category": "spell",
+      "effect": "矛：加五攻擊，本回合結束自動進入輪迴，未攻擊也到期；攻擊後可提前棄。盾：我方回合不加攻，僅對方回合加五，敵回合結束進入輪迴。可疊加。",
+      "value": 6.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "H6": {
+      "code": "H6",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 3.0,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"H_tribe\"]"
+    },
+    "H7": {
+      "code": "H7",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 3.7,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"H_tribe\"]"
+    },
+    "H8": {
+      "code": "H8",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 4.4,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"H_tribe\"]"
+    },
+    "H9": {
+      "code": "H9",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 5.1,
+      "reserve_card": 1,
+      "tags": "[\"monster\", \"reserve\", \"material\", \"H_tribe\"]"
+    },
+    "H10": {
+      "code": "H10",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 5.8,
+      "reserve_card": 1,
+      "tags": "[\"monster\", \"reserve\", \"material\", \"H_tribe\"]"
+    },
+    "HJ": {
+      "code": "HJ",
+      "name": "聖光反噬",
+      "category": "trap",
+      "effect": "蓋滿一回合；敵攻擊宣告時破壞敵前場全部戰靈，強制結束其攻擊。",
+      "value": 10.0,
+      "reserve_card": 0,
+      "tags": "[\"trap\", \"deck\", \"defense\"]"
+    },
+    "HQ": {
+      "code": "HQ",
+      "name": "禁錮之域",
+      "category": "trap",
+      "effect": "蓋滿一回合後可於任何效果結算前插入；敵抽二，鎖敵九十，敵起手多抽一。阻止復活九十；洗腦九十時域方選阻止移轉或移轉後被動。出／離場先付敵抽二＋己棄一血，再炸一張合法場上牌；炸牌另開反應窗口，可被宣、封無效。出場炸被無效時，反制方可選連域整張無效並入輪迴；域被無效離場不再炸牌。不可直接炸正在發動的牌。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"trap\", \"deck\"]"
+    },
+    "HK": {
+      "code": "HK",
+      "name": "奇策封鎖",
+      "category": "counter",
+      "effect": "蓋滿一回合；棄一血，反制非特級卷軸／機關，或已發動留場牌；宣絕不可封。",
+      "value": 9.0,
+      "reserve_card": 0,
+      "tags": "[\"counter\", \"deck\", \"defense\"]"
+    },
+    "CA": {
+      "code": "CA",
+      "name": "天降祥瑞",
+      "category": "spell",
+      "effect": "己手少於三、敵手少於四，雙方補至四張。",
+      "value": 5.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\", \"resource\"]"
+    },
+    "C2": {
+      "code": "C2",
+      "name": "祕術復甦",
+      "category": "special",
+      "effect": "捨二手牌，從任一輪迴取一卷軸；敵方須盲指名或交由對方選。暫停操作時，付代價並完成選擇後立即回收到手，原動作仍暫停。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"special\", \"deck\", \"engine\"]"
+    },
+    "C3": {
+      "code": "C3",
+      "name": "靈魄合體",
+      "category": "upper",
+      "effect": "合體：同族兩素材召九，三種不同點數召十；至少一素材在己場。同種合體怪可重複召喚。一般合體解除按原投入素材產生全新虛擬副本；梅花Q定義中的合體解除改用目前花色的六六／六七八。",
+      "value": 9.0,
+      "reserve_card": 0,
+      "tags": "[\"upper\", \"deck\", \"engine\"]"
+    },
+    "C4": {
+      "code": "C4",
+      "name": "惑心之術",
+      "category": "spell",
+      "effect": "棄一血、敵抽二，奪取敵戰靈至本回合結束；敵黑桃合體免疫。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "C5": {
+      "code": "C5",
+      "name": "震盪之力",
+      "category": "spell",
+      "effect": "捨一手牌，己方一隻攻擊力高於敵方全場者，本回合一次攻擊全場。",
+      "value": 6.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "C6": {
+      "code": "C6",
+      "name": "偃息旗鼓",
+      "category": "monster",
+      "effect": "敵回合由手牌捨此卡，令敵方本回合不能再攻擊。",
+      "value": 9.0,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"C_tribe\", \"defense\"]"
+    },
+    "C7": {
+      "code": "C7",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 3.7,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"C_tribe\"]"
+    },
+    "C8": {
+      "code": "C8",
+      "name": "天降奇兵",
+      "category": "monster",
+      "effect": "己方前三個專屬回合，先抽完回合牌並處理新入手反應，再判定手牌與自己場上是否都沒有怪獸；符合時可展示全部手牌，從典籍取得此牌。",
+      "value": 5.0,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"C_tribe\"]"
+    },
+    "C9": {
+      "code": "C9",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 5.1,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"C_tribe\"]"
+    },
+    "C10": {
+      "code": "C10",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 5.8,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"C_tribe\"]"
+    },
+    "CJ": {
+      "code": "CJ",
+      "name": "光輝屏障",
+      "category": "spell",
+      "effect": "敵方專屬兩回合不能攻擊你。可再發動刷新；成功時舊光輝屏障進輪迴，己方最多一張持續在場。",
+      "value": 6.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "CQ": {
+      "code": "CQ",
+      "name": "形之重組",
+      "category": "upper",
+      "effect": "棄二血或全手牌，單次只能改變花色或屬性其中一項，不可同時更改。屬性包含牌種與卷軸速度。場上敵戰靈僅可改花色；非反制。定義中的合體解除時，按目前花色產生虛擬六六（九）或六七八（十），不沿用原用料。",
+      "value": 10.0,
+      "reserve_card": 0,
+      "tags": "[\"upper\", \"deck\", \"engine\"]"
+    },
+    "CK": {
+      "code": "CK",
+      "name": "抹棄重生",
+      "category": "spell",
+      "effect": "首攻首回合禁用。雙方手牌入輪迴，各抽原手牌張數。",
+      "value": 5.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\", \"resource\"]"
+    },
+    "DA": {
+      "code": "DA",
+      "name": "神恩獻祭",
+      "category": "spell",
+      "effect": "破壞己方場上偶數張牌；每兩張回一血。破四以上令對手抽回血數張。",
+      "value": 6.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "D2": {
+      "code": "D2",
+      "name": "儀式降臨",
+      "category": "spell",
+      "effect": "儀式：三方塊戰靈召方塊十，對手自選抽0–5；展開：典籍方塊6–8或手牌方塊族特召，該次登場當回合禁攻。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\", \"engine\"]"
+    },
+    "D3": {
+      "code": "D3",
+      "name": "餽贈取捨",
+      "category": "spell",
+      "effect": "先抽三，開插入窗口後，自全部手牌捨二；不足則盡捨。",
+      "value": 6.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\", \"resource\"]"
+    },
+    "D4": {
+      "code": "D4",
+      "name": "靈識轉生",
+      "category": "spell",
+      "effect": "從任一輪迴取戰靈入手；敵方須盲指名或交由對方選。",
+      "value": 7.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "D5": {
+      "code": "D5",
+      "name": "攻守兼備",
+      "category": "spell",
+      "effect": "矛：加五攻擊，本回合結束自動進入輪迴，未攻擊也到期；攻擊後可提前棄。盾：我方回合不加攻，僅對方回合加五，敵回合結束進入輪迴。可疊加。",
+      "value": 6.0,
+      "reserve_card": 0,
+      "tags": "[\"spell\", \"deck\"]"
+    },
+    "D6": {
+      "code": "D6",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 3.0,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"D_tribe\"]"
+    },
+    "D7": {
+      "code": "D7",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 3.7,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"D_tribe\"]"
+    },
+    "D8": {
+      "code": "D8",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 4.4,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"D_tribe\"]"
+    },
+    "D9": {
+      "code": "D9",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 5.1,
+      "reserve_card": 0,
+      "tags": "[\"monster\", \"deck\", \"material\", \"D_tribe\"]"
+    },
+    "D10": {
+      "code": "D10",
+      "name": "戰靈",
+      "category": "monster",
+      "effect": "攻擊力等於點數；九需一祭品、十需二祭品。",
+      "value": 5.8,
+      "reserve_card": 1,
+      "tags": "[\"monster\", \"reserve\", \"material\", \"D_tribe\"]"
+    },
+    "DJ": {
+      "code": "DJ",
+      "name": "截落天機",
+      "category": "trap",
+      "effect": "蓋滿一回合；對手抽牌結算、出現「新入手」窗口時，捨二手牌，打落該批新入手牌及其衍生牌。包含回合起手與累傷補抽的整批牌。",
+      "value": 7.0,
+      "reserve_card": 0,
+      "tags": "[\"trap\", \"deck\"]"
+    },
+    "DQ": {
+      "code": "DQ",
+      "name": "棺典復降",
+      "category": "trap",
+      "effect": "蓋滿一回合；敵新戰靈出現且己有戰靈，選一隻己方怪獸及該批新登場的敵怪作祭品，棄一血，從典籍特召九或十。敵黑桃合體免疫。",
+      "value": 8.0,
+      "reserve_card": 0,
+      "tags": "[\"trap\", \"deck\"]"
+    },
+    "DK": {
+      "code": "DK",
+      "name": "奇策封鎖",
+      "category": "counter",
+      "effect": "蓋滿一回合；棄一血，反制非特級卷軸／機關，或已發動留場牌；宣絕不可封。",
+      "value": 9.0,
+      "reserve_card": 0,
+      "tags": "[\"counter\", \"deck\", \"defense\"]"
+    }
+  },
+  "tactics": {
+    "direct_lethal": {
+      "id": "direct_lethal",
+      "family": "attack",
+      "title": "直攻斬殺",
+      "description": "敵方一血且空場，優先直攻",
+      "weight": 100.0
+    },
+    "clear_before_direct": {
+      "id": "clear_before_direct",
+      "family": "attack",
+      "title": "先清場再直攻",
+      "description": "高攻清除最後守軍，替其他戰靈打開直攻",
+      "weight": 12.0
+    },
+    "equal_trade": {
+      "id": "equal_trade",
+      "family": "attack",
+      "title": "同值交換",
+      "description": "同值會同歸，保留高價合體戰靈",
+      "weight": -5.0
+    },
+    "avoid_reflect": {
+      "id": "avoid_reflect",
+      "family": "attack",
+      "title": "提防蓋牌",
+      "description": "敵有就緒蓋牌，保留反制並分散攻擊",
+      "weight": -3.0
+    },
+    "normal_development": {
+      "id": "normal_development",
+      "family": "summon",
+      "title": "建立場面",
+      "description": "先保留通常召喚權，再衡量祭品價值",
+      "weight": 9.0
+    },
+    "last_card_special": {
+      "id": "last_card_special",
+      "family": "summon",
+      "title": "單張特召",
+      "description": "用蓋伏調整手牌，以單張九十特召",
+      "weight": 10.0
+    },
+    "avoid_domain": {
+      "id": "avoid_domain",
+      "family": "summon",
+      "title": "避開域鎖",
+      "description": "敵域有效時不重複嘗試九十召喚",
+      "weight": -30.0
+    },
+    "draw_resources": {
+      "id": "draw_resources",
+      "family": "H3",
+      "title": "補充資源",
+      "description": "抽二增加選擇；牌庫不足時不發動",
+      "weight": 10.0
+    },
+    "filter_hand": {
+      "id": "filter_hand",
+      "family": "D3",
+      "title": "濾牌",
+      "description": "保留有用途的牌，捨低價手牌",
+      "weight": 7.0
+    },
+    "symmetric_refill": {
+      "id": "symmetric_refill",
+      "family": "CA",
+      "title": "不對稱補牌",
+      "description": "比較己敵實際補牌量",
+      "weight": 8.0
+    },
+    "life_currency": {
+      "id": "life_currency",
+      "family": "HA",
+      "title": "血量貨幣",
+      "description": "低血量回血可重新開啟反制代價",
+      "weight": 10.0
+    },
+    "clean_heal": {
+      "id": "clean_heal",
+      "family": "DA",
+      "title": "不資敵回血",
+      "description": "破二回一不讓敵抽牌；保留攻擊戰力",
+      "weight": 8.0
+    },
+    "fusion_setup": {
+      "id": "fusion_setup",
+      "family": "fusion",
+      "title": "合體鋪路",
+      "description": "保留同族素材與黑三，先召一素材",
+      "weight": 13.0
+    },
+    "fusion_arrival": {
+      "id": "fusion_arrival",
+      "family": "fusion",
+      "title": "合體十清場",
+      "description": "依敵前場、後場與手牌選出場效果",
+      "weight": 18.0
+    },
+    "split_reset": {
+      "id": "split_reset",
+      "family": "split",
+      "title": "解除重置攻擊",
+      "description": "已攻擊合體戰靈解除後素材重新取得攻擊權",
+      "weight": 14.0
+    },
+    "split_enemy": {
+      "id": "split_enemy",
+      "family": "split",
+      "title": "解除敵合體",
+      "description": "衡量敵合體與還原素材總價值",
+      "weight": 6.0
+    },
+    "ritual_plan": {
+      "id": "ritual_plan",
+      "family": "ritual",
+      "title": "方塊儀式",
+      "description": "三方塊場上素材，換取清場與儀式體",
+      "weight": 20.0
+    },
+    "diamond_expansion": {
+      "id": "diamond_expansion",
+      "family": "D2",
+      "title": "方塊展開",
+      "description": "典籍展開不耗通召，當次登場禁攻",
+      "weight": 8.0
+    },
+    "revive_attacker": {
+      "id": "revive_attacker",
+      "family": "H4",
+      "title": "復活新攻擊手",
+      "description": "喚醒復活保留種族能力，不重複出場清場",
+      "weight": 12.0
+    },
+    "recover_defense": {
+      "id": "recover_defense",
+      "family": "D4",
+      "title": "回收偃息",
+      "description": "梅花六在手牌可中止敵方攻擊",
+      "weight": 10.0
+    },
+    "recycle_engine": {
+      "id": "recycle_engine",
+      "family": "recover",
+      "title": "回收引擎",
+      "description": "黑二取黑三／宣，代價選低價手牌",
+      "weight": 12.0
+    },
+    "steal_for_attack": {
+      "id": "steal_for_attack",
+      "family": "steal",
+      "title": "奪取攻擊權",
+      "description": "先評估敵方抽二與忠誠免疫",
+      "weight": 11.0
+    },
+    "equip_breakpoint": {
+      "id": "equip_breakpoint",
+      "family": "equip",
+      "title": "攻擊力門檻",
+      "description": "紅五跨越敵方最高攻擊力才有最大收益",
+      "weight": 10.0
+    },
+    "sweep_board": {
+      "id": "sweep_board",
+      "family": "C5",
+      "title": "震盪清場",
+      "description": "一次攻擊多隻，比逐隻攻擊更省攻擊權",
+      "weight": 12.0
+    },
+    "extra_attacks": {
+      "id": "extra_attacks",
+      "family": "S5",
+      "title": "連擊終結",
+      "description": "有可立即使用的新攻擊權才付二血",
+      "weight": 16.0
+    },
+    "protect_life": {
+      "id": "protect_life",
+      "family": "C6",
+      "title": "偃息保命",
+      "description": "直攻威脅／大型攻擊時結束戰鬥",
+      "weight": 14.0
+    },
+    "reflect_value": {
+      "id": "reflect_value",
+      "family": "HJ",
+      "title": "反噬清場",
+      "description": "敵方越多戰靈，反噬收益越高",
+      "weight": 18.0
+    },
+    "drop_batch": {
+      "id": "drop_batch",
+      "family": "DJ",
+      "title": "截落大批資源",
+      "description": "優先打落多張新手牌，計入二手牌代價",
+      "weight": 12.0
+    },
+    "coffin_trade": {
+      "id": "coffin_trade",
+      "family": "DQ",
+      "title": "棺的交換",
+      "description": "犧牲低價己怪，阻止高價敵怪",
+      "weight": 13.0
+    },
+    "counter_threat": {
+      "id": "counter_threat",
+      "family": "counter",
+      "title": "反制威脅",
+      "description": "保留宣封回答清場、斬殺與針對性反制",
+      "weight": 18.0
+    },
+    "do_not_counter_self": {
+      "id": "do_not_counter_self",
+      "family": "counter",
+      "title": "不反制己方效果",
+      "description": "除解除攻擊權重置，不無故無效己方操作",
+      "weight": -50.0
+    },
+    "domain_top_end": {
+      "id": "domain_top_end",
+      "family": "HQ",
+      "title": "域鎖高階",
+      "description": "對手已有九十或疑似合體時域最有效",
+      "weight": 12.0
+    },
+    "domain_draw_cost": {
+      "id": "domain_draw_cost",
+      "family": "HQ",
+      "title": "域磨庫風險",
+      "description": "考慮敵方得到新牌與己方血量",
+      "weight": -4.0
+    },
+    "definition_fission": {
+      "id": "definition_fission",
+      "family": "CQ",
+      "title": "定義裂變",
+      "description": "真九十改合體族再解除，產生虛擬素材",
+      "weight": 20.0
+    },
+    "definition_speed": {
+      "id": "definition_speed",
+      "family": "CQ",
+      "title": "定義升階",
+      "description": "關鍵卷軸升特級可越過封，鏡像仍禁敵回合",
+      "weight": 13.0
+    },
+    "definition_safety": {
+      "id": "definition_safety",
+      "family": "CQ",
+      "title": "定義代價限制",
+      "description": "保留目標手牌後，後續須快於普通卷軸",
+      "weight": -5.0
+    },
+    "mirror_success": {
+      "id": "mirror_success",
+      "family": "SA",
+      "title": "鏡像成功紀錄",
+      "description": "僅複製已公開的上回合有效卷軸",
+      "weight": 9.0
+    },
+    "exchange_information": {
+      "id": "exchange_information",
+      "family": "SQ",
+      "title": "交換取關鍵牌",
+      "description": "優先取宣／反／偃息，再回贈低價牌",
+      "weight": 9.0
+    },
+    "time_theft": {
+      "id": "time_theft",
+      "family": "SK",
+      "title": "掠奪連續回合",
+      "description": "有場面且血量安全時再換新攻擊回合",
+      "weight": 14.0
+    },
+    "deck_finish": {
+      "id": "deck_finish",
+      "family": "CK",
+      "title": "牌庫終結",
+      "description": "抹棄可令對手抽牌不足，避免己先抽乾",
+      "weight": 18.0
+    },
+    "hand_limit": {
+      "id": "hand_limit",
+      "family": "discard",
+      "title": "手牌上限",
+      "description": "保留反制、合體素材與場面需要的牌",
+      "weight": 8.0
+    },
+    "known_grave": {
+      "id": "known_grave",
+      "family": "memory",
+      "title": "公開記憶盲報",
+      "description": "只記錄實際公開資訊，敵輪迴仍不能查看",
+      "weight": 8.0
+    },
+    "declare_any_field": {
+      "id": "declare_any_field",
+      "family": "H2",
+      "title": "宣諭全場對象",
+      "description": "覆蓋及打開牌、雙方普通怪皆可宣；不洩漏伏牌身分",
+      "weight": 18.0
+    },
+    "declare_own_fusion": {
+      "id": "declare_own_fusion",
+      "family": "H2",
+      "title": "自宣還原攻擊手",
+      "description": "已攻擊合體戰靈自宣解除，按格位產生新虛擬攻擊手",
+      "weight": 22.0
+    },
+    "declare_source": {
+      "id": "declare_source",
+      "family": "H2",
+      "title": "宣掉既成禁攻",
+      "description": "禁攻來源即使在輪迴仍可解除，不能改成無效原攻擊",
+      "weight": 22.0
+    },
+    "stash_before_refill": {
+      "id": "stash_before_refill",
+      "family": "CA",
+      "title": "蓋牌後再補牌",
+      "description": "先保存卷軸到後場，讓補至四張提供真正的代價燃料",
+      "weight": 20.0
+    },
+    "coffin_starvation": {
+      "id": "coffin_starvation",
+      "family": "attack",
+      "title": "先清場餓死復棺",
+      "description": "敵方沒有戰靈便不能開復棺，先清怪再追加召喚",
+      "weight": 18.0
+    },
+    "fusion_escape_steal": {
+      "id": "fusion_escape_steal",
+      "family": "fusion",
+      "title": "合體逃離惑心",
+      "description": "代價抽牌後、洗腦結算前合體原目標，黑桃族兼得忠誠",
+      "weight": 35.0
+    },
+    "revive_enemy_fusion": {
+      "id": "revive_enemy_fusion",
+      "family": "H4",
+      "title": "借敵合體戰靈",
+      "description": "解除敵合體、復活本體、裝備震盪，後續可自宣產生虛擬素材",
+      "weight": 24.0
+    },
+    "return_all_materials": {
+      "id": "return_all_materials",
+      "family": "split",
+      "title": "清場後再還素材",
+      "description": "先清掉敵方第一次解除的虛擬守軍，第二次解除產生己方的新虛擬素材",
+      "weight": 18.0
+    },
+    "used_equipment_heal": {
+      "id": "used_equipment_heal",
+      "family": "DA",
+      "title": "用畢裝備換血",
+      "description": "用已攻擊的矛及消耗完攻擊權的戰靈回血，保留未攻擊者",
+      "weight": 20.0
+    },
+    "life_for_answer": {
+      "id": "life_for_answer",
+      "family": "HA",
+      "title": "回血解鎖反制",
+      "description": "一血先回復才能安全支付封，付至零不是有效防守",
+      "weight": 20.0
+    },
+    "hold_one_equipment": {
+      "id": "hold_one_equipment",
+      "family": "equip",
+      "title": "保留炸牌備案",
+      "description": "域可能離場炸，先只裝足以跨過門檻的一張，保留另一張",
+      "weight": 15.0
+    },
+    "definition_diamond": {
+      "id": "definition_diamond",
+      "family": "CQ",
+      "title": "方塊十能力承接",
+      "description": "普通十定義為方塊族，兼具加攻、忠誠與內建震盪",
+      "weight": 20.0
+    },
+    "special_exchange": {
+      "id": "special_exchange",
+      "family": "SQ",
+      "title": "升階空手奪牌",
+      "description": "先把巧取升為特級、清空其餘手牌，搶走零血代價反制",
+      "weight": 25.0
+    },
+    "counter_new_c6": {
+      "id": "counter_new_c6",
+      "family": "CQ",
+      "title": "預判新手牌偃息",
+      "description": "洗腦送牌後先將敵手梅花六定義為普通卷軸，須預判而非反制",
+      "weight": 20.0
+    },
+    "covered_recovery": {
+      "id": "covered_recovery",
+      "family": "S2",
+      "title": "伏二回收防守",
+      "description": "後場黑二可用新抽兩張取回定義，轉域為十建立阻擋",
+      "weight": 24.0
+    },
+    "answer_budget": {
+      "id": "answer_budget",
+      "family": "counter",
+      "title": "反制與斬殺共用血量",
+      "description": "對手獲得反制後仍須保有處理能力，單線成功不等於必勝",
+      "weight": 20.0
+    }
+  },
+  "profiles": {
+    "easy": {
+      "name": "簡單",
+      "description": "基礎控場、較短的戰術規劃，保留部分隨機選擇。",
+      "lookahead": 1,
+      "beam": 1,
+      "noise": 5.0,
+      "delay": 0.9,
+      "weights": {
+        "board": 1.0,
+        "hand": 0.7,
+        "life": 1.0,
+        "combo": 0.25,
+        "risk": 0.4,
+        "future": 0.0
+      }
+    },
+    "hard": {
+      "name": "困難",
+      "description": "兩步資源評估，關鍵連段加用五層實際規則搜尋、神宣全場對象與合體反制。",
+      "lookahead": 2,
+      "beam": 8,
+      "combo_depth": 5,
+      "combo_seconds": 0.45,
+      "noise": 0.15,
+      "delay": 0.45,
+      "weights": {
+        "board": 1.5,
+        "hand": 1.0,
+        "life": 1.7,
+        "combo": 1.15,
+        "risk": 1.2,
+        "future": 0.7
+      }
+    },
+    "hell": {
+      "name": "地獄",
+      "description": "累積牌力、跨回合評估、組合續行與五組隱藏情境反制；不偷看真實暗牌。",
+      "lookahead": 16,
+      "beam": 16,
+      "worlds": 5,
+      "search_seconds": 4.0,
+      "reaction_seconds": 1.6,
+      "resource_planning": true,
+      "reserve_weight": 6.0,
+      "enemy_turn_actions": 5,
+      "noise": 0.0,
+      "delay": 0.12,
+      "weights": {
+        "board": 1.8,
+        "hand": 1.1,
+        "life": 2.1,
+        "combo": 1.7,
+        "risk": 1.8,
+        "future": 1.0
+      }
+    }
+  },
+  "lines": [
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "S5": 1,
+        "SA": 1
+      },
+      "uses": 4,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "S5": 1,
+        "S6": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "S5": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "HK": 1,
+        "S5": 1,
+        "S6": 1,
+        "SA": 1
+      },
+      "uses": 3,
+      "wins": 3
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "DK",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "DK": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "HK",
+          "target_base": "HQ",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "DK",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "DK": 1,
+        "HK": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "DK",
+          "type": "play"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "DK": 1,
+        "H3": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "DK",
+          "type": "play"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "DK": 1,
+        "H3": 1,
+        "S3": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "play"
+        },
+        {
+          "base": "H2",
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "S10",
+          "type": "play"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "S10",
+          "type": "attack"
+        },
+        {
+          "base": "C3",
+          "mode": "split",
+          "target_base": "S10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        },
+        {
+          "base": "S6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C3": 1,
+        "H2": 1,
+        "HK": 1,
+        "S3": 1,
+        "S5": 1,
+        "S6": 1,
+        "S7": 1,
+        "S8": 1,
+        "SA": 1
+      },
+      "uses": 2,
+      "wins": 2
+    },
+    {
+      "steps": [
+        {
+          "base": "D8",
+          "type": "summon"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "DQ",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "D3": 1,
+        "D8": 1
+      },
+      "uses": 2,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D8",
+          "type": "summon"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D3": 1,
+        "D8": 1
+      },
+      "uses": 2,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "HA",
+          "type": "set"
+        },
+        {
+          "base": "CQ",
+          "category": "monster",
+          "target_base": "HA",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S3",
+          "mode": "split",
+          "target_base": "HA",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H8",
+          "target_base": "D7",
+          "target_own": false,
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "CQ": 1,
+        "HA": 1,
+        "S3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C2",
+          "cost_count": 2,
+          "target_base": "S2",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "type": "play"
+        },
+        {
+          "base": "CA",
+          "type": "play"
+        },
+        {
+          "base": "D4",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "set"
+        },
+        {
+          "base": "D8",
+          "type": "summon"
+        },
+        {
+          "base": "D8",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "CK",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C2": 1,
+        "D8": 1,
+        "S2": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S7",
+          "type": "summon"
+        },
+        {
+          "base": "C2",
+          "cost_count": 2,
+          "type": "play"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D7",
+          "type": "play"
+        },
+        {
+          "base": "H5",
+          "mode": "spear",
+          "target_base": "S7",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C2": 1,
+        "H5": 1,
+        "S7": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "S7",
+          "type": "summon"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "D6",
+          "type": "summon"
+        }
+      ],
+      "requirements": {
+        "D6": 1,
+        "DJ": 1,
+        "S7": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "H4",
+          "target_base": "C9",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C9",
+          "target_base": "D9",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "H6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C9": 1,
+        "D3": 1,
+        "H6": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "D4",
+          "target_base": "H6",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H8",
+          "target_base": "S7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H6",
+          "type": "summon"
+        }
+      ],
+      "requirements": {
+        "D3": 1,
+        "H6": 1,
+        "H8": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "H4",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "C7",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D5": 1,
+        "S2": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "SK",
+          "type": "set"
+        },
+        {
+          "base": "C10",
+          "target_base": "D6",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "CA",
+          "type": "set"
+        },
+        {
+          "base": "CA",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "CA": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C8": 1,
+        "DJ": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C8": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C9",
+          "type": "summon"
+        },
+        {
+          "base": "C9",
+          "type": "attack"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "D2",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C9": 1,
+        "DJ": 1,
+        "S2": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H7",
+          "type": "summon"
+        },
+        {
+          "arrival": "front",
+          "base": "S3",
+          "result": "H9",
+          "type": "play"
+        },
+        {
+          "base": "H6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H6": 1,
+        "H7": 1,
+        "S3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C2",
+          "cost_count": 2,
+          "target_base": "S2",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "type": "play"
+        },
+        {
+          "base": "CA",
+          "type": "play"
+        },
+        {
+          "base": "D4",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S5",
+          "type": "set"
+        },
+        {
+          "base": "D8",
+          "type": "summon"
+        },
+        {
+          "base": "D8",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C2": 1,
+        "D8": 1,
+        "S2": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "DJ": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C8": 1,
+        "DJ": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C9",
+          "type": "summon"
+        }
+      ],
+      "requirements": {
+        "C9": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C4",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C4": 1,
+        "D5": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S8",
+          "type": "summon"
+        },
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "S8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S8",
+          "target_base": "S8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "CK",
+          "type": "play"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        },
+        {
+          "base": "C4",
+          "target_base": "S7",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "S7",
+          "target_base": "S6",
+          "target_own": false,
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "CK": 1,
+        "D5": 1,
+        "H3": 1,
+        "S8": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DQ",
+          "type": "set"
+        },
+        {
+          "base": "D8",
+          "type": "summon"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D7",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D2": 1,
+        "D8": 1,
+        "DQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "S7",
+          "type": "summon"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "D6",
+          "type": "summon"
+        },
+        {
+          "base": "D6",
+          "type": "attack"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "SK",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "D6",
+          "type": "attack"
+        },
+        {
+          "base": "CJ",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D6": 1,
+        "DJ": 1,
+        "S7": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        },
+        {
+          "base": "H4",
+          "target_base": "C8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C8",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C6",
+          "type": "summon"
+        },
+        {
+          "base": "C10",
+          "type": "summon"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "C6": 1,
+        "C8": 1,
+        "D2": 1,
+        "H4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C7",
+          "target_base": "D6",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H4",
+          "target_base": "H8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "D9",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "C7": 1,
+        "H4": 1,
+        "H8": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S7",
+          "type": "summon"
+        },
+        {
+          "base": "C2",
+          "cost_count": 2,
+          "type": "play"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D7",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C2": 1,
+        "S7": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H4",
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "S7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C10",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "H4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C7",
+          "type": "summon"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "H5",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H5",
+          "mode": "spear",
+          "target_base": "D7",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C7": 1,
+        "H5": 1,
+        "S2": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D6",
+          "type": "summon"
+        },
+        {
+          "base": "HA",
+          "cost_count": 1,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D6": 1,
+        "HA": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DQ",
+          "type": "set"
+        },
+        {
+          "base": "D8",
+          "type": "summon"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D7",
+          "type": "play"
+        },
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D2": 1,
+        "D5": 1,
+        "D8": 1,
+        "DQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D8",
+          "type": "summon"
+        },
+        {
+          "base": "HQ",
+          "type": "play"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "D8": 1,
+        "HQ": 1,
+        "S8": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D8",
+          "type": "summon"
+        },
+        {
+          "base": "HQ",
+          "type": "play"
+        },
+        {
+          "base": "S8",
+          "type": "attack"
+        },
+        {
+          "base": "D8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "D8": 1,
+        "HQ": 1,
+        "S8": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S7",
+          "type": "summon"
+        },
+        {
+          "base": "C2",
+          "cost_count": 2,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C2": 1,
+        "S7": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C10",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "CK",
+          "type": "play"
+        },
+        {
+          "base": "CA",
+          "type": "play"
+        },
+        {
+          "base": "H8",
+          "type": "summon"
+        },
+        {
+          "base": "H4",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "CA": 1,
+        "CK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D4",
+          "type": "play"
+        },
+        {
+          "base": "DK",
+          "target_base": "SJ",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "type": "summon"
+        },
+        {
+          "base": "C10",
+          "target_base": "C9",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C7",
+          "type": "attack"
+        },
+        {
+          "base": "D7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C7": 1,
+        "D4": 1,
+        "D7": 1,
+        "DK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "CQ",
+          "suit": "H",
+          "target_base": "C9",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S3",
+          "mode": "split",
+          "target_base": "C9",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "CQ": 1,
+        "S3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H7",
+          "type": "summon"
+        },
+        {
+          "base": "DQ",
+          "type": "set"
+        },
+        {
+          "base": "HQ",
+          "type": "set"
+        },
+        {
+          "base": "H7",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H4",
+          "target_base": "H7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H7",
+          "type": "attack"
+        },
+        {
+          "base": "SQ",
+          "type": "set"
+        },
+        {
+          "base": "S2",
+          "type": "set"
+        },
+        {
+          "base": "SQ",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "DQ": 1,
+        "H4": 1,
+        "H7": 1,
+        "HQ": 1,
+        "S2": 1,
+        "SQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C10",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "CK",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "CK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H7",
+          "type": "summon"
+        },
+        {
+          "base": "H7",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H4",
+          "target_base": "H7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "H4": 1,
+        "H7": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "H8",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C8",
+          "type": "attack"
+        },
+        {
+          "base": "DA",
+          "type": "play"
+        },
+        {
+          "base": "C6",
+          "type": "summon"
+        }
+      ],
+      "requirements": {
+        "C6": 1,
+        "C8": 1,
+        "DA": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        },
+        {
+          "base": "H4",
+          "target_base": "C8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C8",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C6",
+          "type": "summon"
+        },
+        {
+          "base": "C10",
+          "type": "summon"
+        },
+        {
+          "base": "C10",
+          "target_base": "H8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "C6": 1,
+        "C8": 1,
+        "D2": 1,
+        "H4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "C8",
+          "target_base": "D7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "set"
+        },
+        {
+          "base": "C2",
+          "type": "set"
+        },
+        {
+          "base": "S3",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C2": 1,
+        "C8": 1,
+        "HK": 1,
+        "S3": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "C7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C5",
+          "cost_count": 1,
+          "mode": "",
+          "target_base": "C7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C7",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "HJ",
+          "type": "set"
+        },
+        {
+          "base": "D7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C5": 1,
+        "C7": 1,
+        "D5": 1,
+        "D7": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H7",
+          "type": "summon"
+        },
+        {
+          "base": "H7",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H4",
+          "target_base": "H7",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "H4": 1,
+        "H7": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D7",
+          "type": "summon"
+        },
+        {
+          "base": "H4",
+          "target_base": "C10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        },
+        {
+          "base": "HQ",
+          "type": "set"
+        },
+        {
+          "base": "H2",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "D2": 1,
+        "D7": 1,
+        "H2": 1,
+        "H4": 1,
+        "HQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "target_base": "H8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C8": 1,
+        "D2": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "S7",
+          "type": "summon"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "D6",
+          "type": "summon"
+        },
+        {
+          "base": "D6",
+          "type": "attack"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "SK",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "D6": 1,
+        "DJ": 1,
+        "S7": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C9",
+          "type": "summon"
+        },
+        {
+          "base": "C9",
+          "type": "attack"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C9": 1,
+        "DJ": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C9",
+          "type": "summon"
+        },
+        {
+          "base": "C9",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C9": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "HK",
+          "type": "set"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D2": 1,
+        "HK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "C8",
+          "target_base": "D7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "HK",
+          "type": "set"
+        },
+        {
+          "base": "C2",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C2": 1,
+        "C8": 1,
+        "HK": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "S7",
+          "type": "summon"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "DJ": 1,
+        "S7": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S8",
+          "type": "summon"
+        },
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "S8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S8",
+          "target_base": "S8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D5": 1,
+        "H3": 1,
+        "S8": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        },
+        {
+          "base": "H4",
+          "target_base": "C8",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D2": 1,
+        "H4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "C4",
+          "type": "set"
+        },
+        {
+          "base": "S4",
+          "type": "set"
+        },
+        {
+          "base": "CA",
+          "type": "set"
+        },
+        {
+          "base": "SA",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C4": 1,
+        "C8": 1,
+        "CA": 1,
+        "DJ": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "HK",
+          "target_base": "CJ",
+          "target_own": false,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "DJ": 1,
+        "HK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        },
+        {
+          "base": "H4",
+          "target_base": "C8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C8",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C6",
+          "type": "summon"
+        },
+        {
+          "base": "C10",
+          "type": "summon"
+        },
+        {
+          "base": "C10",
+          "target_base": "H8",
+          "target_own": false,
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "C6": 1,
+        "C8": 1,
+        "D2": 1,
+        "H4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D7",
+          "type": "summon"
+        },
+        {
+          "base": "H4",
+          "target_base": "C10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "D7": 1,
+        "H4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "C4",
+          "type": "set"
+        },
+        {
+          "base": "S4",
+          "type": "set"
+        },
+        {
+          "base": "CA",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C4": 1,
+        "C8": 1,
+        "CA": 1,
+        "DJ": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H7",
+          "type": "summon"
+        },
+        {
+          "base": "H7",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H4",
+          "target_base": "H7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H7",
+          "type": "attack"
+        },
+        {
+          "base": "DQ",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "DQ": 1,
+        "H4": 1,
+        "H7": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "SA",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "H8",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C8": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "SK",
+          "type": "set"
+        },
+        {
+          "base": "C10",
+          "target_base": "D6",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "CA",
+          "type": "set"
+        },
+        {
+          "base": "CA",
+          "type": "play"
+        },
+        {
+          "base": "C7",
+          "type": "summon"
+        },
+        {
+          "base": "HQ",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "CA": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D7",
+          "target_base": "C6",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C9",
+          "type": "summon"
+        },
+        {
+          "base": "H8",
+          "type": "attack"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "HQ",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C9": 1,
+        "D7": 1,
+        "H8": 1,
+        "HQ": 1,
+        "S7": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "CJ",
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "CJ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C10",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "CK",
+          "type": "play"
+        },
+        {
+          "base": "CA",
+          "type": "play"
+        },
+        {
+          "base": "H8",
+          "type": "summon"
+        },
+        {
+          "base": "H4",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "CA": 1,
+        "CK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "S7",
+          "type": "summon"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "D6",
+          "type": "summon"
+        },
+        {
+          "base": "D6",
+          "type": "attack"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "SK",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "D6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "D6": 1,
+        "DJ": 1,
+        "S7": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "C8",
+          "target_base": "D7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C8": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H7",
+          "type": "summon"
+        },
+        {
+          "base": "DQ",
+          "type": "set"
+        },
+        {
+          "base": "HQ",
+          "type": "set"
+        },
+        {
+          "base": "H7",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H4",
+          "target_base": "H7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "DQ": 1,
+        "H4": 1,
+        "H7": 1,
+        "HQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C4",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "SA",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C4": 1,
+        "D5": 1,
+        "SA": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "C7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C5",
+          "cost_count": 1,
+          "mode": "",
+          "target_base": "C7",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C5": 1,
+        "D5": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "C4",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C4": 1,
+        "C8": 1,
+        "DJ": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "D8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C7",
+          "type": "summon"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "H5",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H5",
+          "mode": "spear",
+          "target_base": "D7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "D7",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C7": 1,
+        "D7": 1,
+        "H5": 1,
+        "S2": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H7",
+          "type": "summon"
+        },
+        {
+          "base": "DQ",
+          "type": "set"
+        },
+        {
+          "base": "HQ",
+          "type": "set"
+        },
+        {
+          "base": "H7",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H4",
+          "target_base": "H7",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "DQ": 1,
+        "H4": 1,
+        "H7": 1,
+        "HQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C7",
+          "target_base": "D6",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H4",
+          "target_base": "H8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "D9",
+          "target_own": false,
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "C7": 1,
+        "H4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "S7",
+          "type": "summon"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        },
+        {
+          "base": "S7",
+          "type": "attack"
+        },
+        {
+          "base": "D6",
+          "type": "summon"
+        },
+        {
+          "base": "D6",
+          "type": "attack"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "SK",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "D6": 1,
+        "DJ": 1,
+        "S7": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D7",
+          "type": "summon"
+        },
+        {
+          "base": "H4",
+          "target_base": "C10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        },
+        {
+          "base": "HQ",
+          "type": "set"
+        },
+        {
+          "base": "H2",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "D7",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "D2": 1,
+        "D7": 1,
+        "H2": 1,
+        "H4": 1,
+        "HQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C10",
+          "target_base": "C9",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C8",
+          "type": "attack"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "C8": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C2",
+          "cost_count": 2,
+          "target_base": "S2",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "type": "play"
+        },
+        {
+          "base": "CA",
+          "type": "play"
+        },
+        {
+          "base": "D4",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C2": 1,
+        "S2": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "HA",
+          "type": "set"
+        },
+        {
+          "base": "CQ",
+          "category": "monster",
+          "target_base": "HA",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "S3",
+          "mode": "split",
+          "target_base": "HA",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "CQ": 1,
+        "HA": 1,
+        "S3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "H4",
+          "target_base": "C9",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C9",
+          "target_base": "D9",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "H6",
+          "type": "attack"
+        },
+        {
+          "base": "H6",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C9": 1,
+        "D3": 1,
+        "H6": 2
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "DQ",
+          "type": "set"
+        },
+        {
+          "base": "D8",
+          "type": "summon"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D7",
+          "type": "play"
+        },
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "CA",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "CA": 1,
+        "D2": 1,
+        "D5": 1,
+        "D8": 1,
+        "DQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "D8",
+          "type": "attack"
+        },
+        {
+          "base": "DA",
+          "type": "set"
+        },
+        {
+          "base": "C2",
+          "type": "set"
+        },
+        {
+          "base": "SK",
+          "type": "set"
+        },
+        {
+          "base": "DA",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C2": 1,
+        "DA": 1,
+        "S4": 1,
+        "SK": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C4",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "SA",
+          "type": "play"
+        },
+        {
+          "base": "H5",
+          "mode": "shield",
+          "target_base": "D8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "D8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C4": 1,
+        "D5": 1,
+        "SA": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H7",
+          "type": "summon"
+        },
+        {
+          "base": "DQ",
+          "type": "set"
+        },
+        {
+          "base": "HQ",
+          "type": "set"
+        },
+        {
+          "base": "H7",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H4",
+          "target_base": "H7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "H7",
+          "type": "attack"
+        },
+        {
+          "base": "SQ",
+          "type": "set"
+        },
+        {
+          "base": "S2",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "DQ": 1,
+        "H4": 1,
+        "H7": 1,
+        "HQ": 1,
+        "S2": 1,
+        "SQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "C7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C5",
+          "cost_count": 1,
+          "mode": "",
+          "target_base": "C7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C7",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "HJ",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C5": 1,
+        "C7": 1,
+        "D5": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D5",
+          "mode": "spear",
+          "target_base": "C7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C5",
+          "cost_count": 1,
+          "mode": "",
+          "target_base": "C7",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C7",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "HJ",
+          "type": "set"
+        },
+        {
+          "base": "D7",
+          "type": "attack"
+        },
+        {
+          "base": "C9",
+          "type": "summon"
+        }
+      ],
+      "requirements": {
+        "C5": 1,
+        "C7": 1,
+        "D5": 1,
+        "D7": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C7",
+          "type": "summon"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "H5",
+          "target_own": true,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C7": 1,
+        "S2": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "HJ",
+          "type": "set"
+        },
+        {
+          "base": "D8",
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "D3": 1,
+        "D8": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C7",
+          "type": "summon"
+        },
+        {
+          "base": "HQ",
+          "type": "play"
+        },
+        {
+          "base": "HA",
+          "cost_count": 1,
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C7": 1,
+        "HA": 1,
+        "HQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        },
+        {
+          "base": "H4",
+          "target_base": "C8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C8",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C6",
+          "type": "summon"
+        }
+      ],
+      "requirements": {
+        "C6": 1,
+        "C8": 1,
+        "D2": 1,
+        "H4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C8",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "C9",
+          "type": "summon"
+        },
+        {
+          "base": "C9",
+          "type": "attack"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "S2",
+          "cost_count": 2,
+          "target_base": "D2",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D7",
+          "type": "play"
+        }
+      ],
+      "requirements": {
+        "C9": 1,
+        "D2": 1,
+        "DJ": 1,
+        "S2": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "D7",
+          "type": "summon"
+        },
+        {
+          "base": "H4",
+          "target_base": "C10",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "C7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "D2",
+          "mode": "deck",
+          "result": "D8",
+          "type": "play"
+        },
+        {
+          "base": "HQ",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C10": 1,
+        "D2": 1,
+        "D7": 1,
+        "H4": 1,
+        "HQ": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "C8",
+          "target_base": "D7",
+          "target_own": false,
+          "type": "attack"
+        },
+        {
+          "base": "S4",
+          "target_base": "C10",
+          "target_own": false,
+          "type": "play"
+        },
+        {
+          "base": "C10",
+          "target_base": "D8",
+          "target_own": false,
+          "type": "attack"
+        }
+      ],
+      "requirements": {
+        "C8": 1,
+        "S4": 1
+      },
+      "uses": 1,
+      "wins": 1
+    },
+    {
+      "steps": [
+        {
+          "base": "H3",
+          "type": "play"
+        },
+        {
+          "base": "D3",
+          "type": "play"
+        },
+        {
+          "base": "DJ",
+          "type": "set"
+        },
+        {
+          "base": "C8",
+          "type": "summon"
+        },
+        {
+          "base": "SK",
+          "type": "play"
+        },
+        {
+          "base": "C8",
+          "type": "attack"
+        },
+        {
+          "base": "D5",
+          "mode": "shield",
+          "target_base": "C8",
+          "target_own": true,
+          "type": "play"
+        },
+        {
+          "base": "C4",
+          "type": "set"
+        }
+      ],
+      "requirements": {
+        "C4": 1,
+        "C8": 1,
+        "DJ": 1,
+        "H3": 1
+      },
+      "uses": 1,
+      "wins": 1
+    }
+  ]
+}
