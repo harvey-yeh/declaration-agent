@@ -18,6 +18,17 @@ because spawned old-Hell workers re-import the main script.
   an HP level needs target.json curriculum_consecutive_passes formal passes in a row (80 %, no errors).
   The fixed ruler (48 seeds x 2 seats, 10 v 10 HP, 4 s) tracks long-term progress. Evaluation workers run above
   normal priority so the 4-second search is never starved by training threads.
+* 2026-11-27 (user: 「我想把正式驗證跟固定量尺的對手換成當前地獄」 → 「從 10 血重新往下降，一起換」): --eval-opponent makes
+  the formal evaluations play the shipped Hell network (argmax, CPU-checked, HP 10; cpp_eval_client.NEURAL_PROTOCOL),
+  same seeds, 96 games, 80 %, 3 in a row; --hell-net makes the Hell training games play it too (argmax, --hell-share).
+* 2026-11-29 (user: 「加入雙模型對手」): --duo-feed adds games against the two-model opponent (a recent raw snapshot plus the
+  teacher's one-turn look-ahead search, own turns only; tools/duo_feed.py, CPU): the learner seat samples from that
+  snapshot, the trainer takes its rows like the Hell games, weighted up to --duo-share of the policy weight.
+  Later that day (user: 「按照你的建議做」, i.e. lean on the two-model opponent, give it the self-play CPUs):
+  --day-cpp-threads / --day-hell-threads fix the self-play and Hell-game thread counts outside weekday evenings (the
+  evening budget is unchanged), so tools/duo_feed.py can run more games then.
+  2026-11-30 (user: 「A+B」 -- the share stayed ~3.3% of 8%, the CPUs are full): --duo-weight-cap lets the two-model rows
+  be weighted higher than the Hell rows' --hell-weight-cap (16 instead of 8), and two Hell-game threads go to tools/duo_feed.py.
 Run with <repo>\\prototype\\.rl-cuda-venv. Stop with a stop.request file in the run folder."""
 import argparse
 import collections
@@ -57,7 +68,7 @@ from rl_duel.locking import RunLock
 import xz_engine
 from full_critic import FullCritic,CriticStep,frozen_copy
 from human_course import HumanCourse,PROTOCOL as HUMAN_PROTOCOL
-from cpp_eval_client import CppEvaluationClient,PROTOCOL as CPP_EVAL_PROTOCOL,LEGACY_PROTOCOL
+from cpp_eval_client import CppEvaluationClient,PROTOCOL as CPP_EVAL_PROTOCOL,LEGACY_PROTOCOL,NEURAL_PROTOCOL
 
 RUNS=SIM/'runs'
 TRAIN_SEED=6_000_000_000;VALIDATION_SEED=5_000_000_001;RULER_SEED=3_000_000_001;RULER_SEEDS=48
@@ -155,13 +166,15 @@ def run_batch(runner,nets,bank=None):
     runner.act(*infer_batch(runner.batch(),nets,bank=bank))
 
 
-def infer_batch(batch,nets,rng=None,try_rate=0.,rule_rates=None,bank=None):
+def infer_batch(batch,nets,rng=None,try_rate=0.,rule_rates=None,bank=None,greedy=()):
     """One forward per network over a runner's pending decisions; returns lists for Runner.act: choices, logps,
     values and forced. Guided tries (Runner.advice, 2026-11-08): a learner decision (network 0) that is offered
     recommended plays (the first chance of each rule in a game, or in a turn for Runner.per_turn_rules) is made to
     choose among them with probability try_rate - or rule_rates[rule id] (the largest among the offered rules) - and
     always when it continues a forced try (follow); infer() keeps its logp the unrestricted one.
-    bank (MemoryBank): required when any net is a memory network; it supplies and keeps the decisions' memories."""
+    bank (MemoryBank): required when any net is a memory network; it supplies and keeps the decisions' memories.
+    greedy: network indices that pick their highest-scoring option instead of sampling (2026-11-27: the Hell network on
+    the other seat of the training games against Hell plays as in the game)."""
     counts=batch['counts'];n=len(counts)
     if bank is None and any(getattr(net,'memory',0) for net in nets):raise ValueError('A memory network needs a MemoryBank')
     choices=np.zeros(n,dtype=np.int64);logps=np.zeros(n,dtype=np.float32);values=np.zeros(n,dtype=np.float32)
@@ -200,13 +213,13 @@ def infer_batch(batch,nets,rng=None,try_rate=0.,rule_rates=None,bank=None):
             memory=bank.fetch(network,seeds,actors,device)
             # The rows record the memory BEFORE the decision (what the trainer feeds the sequence); store() keeps the
             # memory after it for the seat's next decision.
-            c,l,v,new_memory=infer(net,batch['states'][idx],acts,counts[idx],allowed=allowed,memory=memory)
+            c,l,v,new_memory=infer(net,batch['states'][idx],acts,counts[idx],deterministic=network in greedy,allowed=allowed,memory=memory)
             if network==0 and bank.record:
                 record=torch.cat(memory,-1).half().cpu().numpy()
                 for k,(seed,actor) in enumerate(zip(seeds,actors)):bank.recorded.setdefault((int(seed),int(actor)),[]).append(record[k])
             h,cc=new_memory[0].detach(),new_memory[1].detach()
             for k,(seed,actor) in enumerate(zip(seeds,actors)):bank.state[(network,int(seed),int(actor))]=(h[k],cc[k])
-        else:c,l,v=infer(net,batch['states'][idx],acts,counts[idx],allowed=allowed)
+        else:c,l,v=infer(net,batch['states'][idx],acts,counts[idx],deterministic=network in greedy,allowed=allowed)
         choices[idx]=c;logps[idx]=l;values[idx]=v
     return choices.tolist(),logps.tolist(),values.tolist(),forced.tolist()
 
@@ -373,6 +386,11 @@ class Collector:
         self.hell_rng=random.Random(trainer.rng.getrandbits(64))
         self.hell_thread=threading.Thread(target=self.run_hell,name='ygo-hell',daemon=True) if self.args.cpp_hell_threads>0 else None
         self.hell_stream=torch.cuda.Stream(self.device) if self.hell_thread and self.device.type=='cuda' else None
+        # --hell-net (2026-11-27, user: 「從 10 血重新往下降，一起換」): those games play the shipped Hell network (argmax,
+        # its own memory) on the other seat instead of the C++ old Hell search.
+        self.hell_net=None
+        if self.hell_thread and self.args.hell_net:
+            self.hell_net,_=load(self.args.hell_net,strict_engine=False);self.hell_net.to(self.device).eval()
     def start(self):
         self.thread.start()
         if self.hell_thread:self.hell_thread.start()
@@ -414,18 +432,23 @@ class Collector:
             self.hell_error=exc
             with self.ready:self.ready.notify_all()
     def hell_loop(self):
-        """One runner of learner-vs-C++-Hell games: the Hell's searches run inside Runner.act on the Hell threads."""
-        a=self.args;t=self.trainer
-        knowledge=json.loads((PROTO/'baselines'/'hell_v1_9_1'/'knowledge.json').read_text(encoding='utf-8'))
-        runner=xz_engine.Runner(t.hell_threads());runner.set_hell(knowledge,a.cpp_hell_budget,a.cpp_hell_step)
+        """One runner of learner-vs-Hell games: the C++ old Hell's searches run inside Runner.act on the Hell threads;
+        with --hell-net the other seat is the Hell network instead (a versus game, network 1, argmax)."""
+        a=self.args;t=self.trainer;neural=self.hell_net is not None
+        runner=xz_engine.Runner(t.hell_threads())
+        if not neural:
+            knowledge=json.loads((PROTO/'baselines'/'hell_v1_9_1'/'knowledge.json').read_text(encoding='utf-8'))
+            runner.set_hell(knowledge,a.cpp_hell_budget,a.cpp_hell_step)
         runner.opponent_states=a.critic=='full';runner.advice=t.advice_on;runner.offer_rules=t.offer_rules;runner.per_turn_rules=t.per_turn_rules
         held=t.hold_bases   # the hold table this runner uses (set between act() calls only)
         if held:runner.hold_bases=list(held)
-        bank=MemoryBank([self.actor,self.actor])
+        nets=[self.actor,self.hell_net if neural else self.actor];greedy=(1,) if neural else ()
+        bank=MemoryBank(nets)
         def launch(count):
             if count<=0:return
             seeds=[t.allocate_seed() for _ in range(count)];seats=[self.hell_rng.randrange(2) for _ in seeds]
-            runner.start(seeds,[t.progress['current_hp']]*count,seats,[False]*count,a.shaping,4000,[True]*count,t.opponent_hps(count,self.hell_rng))
+            if neural:runner.start(seeds,[t.progress['current_hp']]*count,seats,[True]*count,a.shaping,4000,[],t.opponent_hps(count,self.hell_rng))
+            else:runner.start(seeds,[t.progress['current_hp']]*count,seats,[False]*count,a.shaping,4000,[True]*count,t.opponent_hps(count,self.hell_rng))
             for seed in seeds:self.started[seed]=self.version
         launch(a.cpp_hell_concurrent)
         while not self.stop_event.is_set():
@@ -437,7 +460,7 @@ class Collector:
             runner.threads=t.hell_threads()
             if t.hold_bases!=held:held=t.hold_bases;runner.hold_bases=list(held)
             if not runner.active():launch(a.cpp_hell_concurrent);continue
-            with self.lock:choices,logps,values,forced=infer_batch(runner.batch(),[self.actor,self.actor],self.hell_rng,a.guided_tries,t.rule_rates,bank=bank)
+            with self.lock:choices,logps,values,forced=infer_batch(runner.batch(),nets,self.hell_rng,a.guided_tries,t.rule_rates,bank=bank,greedy=greedy)
             runner.act(choices,logps,values,forced)  # releases the GIL while the Hell thinks
     def run(self):
         try:
@@ -520,6 +543,143 @@ class Collector:
                 with self.lock:trajs=game_trajectories(game,self.actor)
             items.append(dict(game=game,rows=[row for traj,_ in trajs for row in traj],trajs=trajs,lag=self.version-start))
         with self.ready:(self.finished_hell if hell else self.finished).extend(items);self.ready.notify_all()
+
+
+# ---------------------------------------------------------------- search teacher
+class TeacherFeed:
+    """--teacher-feed (2026-11-25, user: 「讓搜尋在主訓練裡持續當老師」): the files tools/teacher_feed.py writes to
+    <folder>/feed/rNNNN.npz -- boards of the main network's own games (a recent raw snapshot) where the search, playing
+    every option to the end of the turn in worlds resampled from that seat's view, would change the move (c_*), and
+    boards where it keeps the network's move (k_*).  Every new file is first MEASURED on the current network, before any
+    step has used it (held-out: found = the network's first choice is already the search's move; mass = P(that move);
+    kept_agree = at the boards the search kept, the first choice is still the snapshot's), then its changes join a window
+    of the newest --teacher-window rows.  Each update --teacher-rows of them (fewer while the window is smaller) go to
+    PPO.teacher_term in chunks of --teacher-chunk.  Files already measured are listed in <folder>/trainer_seen.json, so a
+    restart does not measure them again (their rows rejoin the window)."""
+    def __init__(self,folder,weight,rows,window,chunk,seed):
+        self.folder=Path(folder);self.weight=weight;self.rows=rows;self.window_size=window;self.chunk=chunk
+        self.rng=np.random.default_rng(seed);self.window=collections.deque();self.seen_path=self.folder/'trainer_seen.json'
+        try:self.seen=set(json.loads(self.seen_path.read_text(encoding='utf-8')))
+        except (OSError,ValueError):self.seen=set()
+        self.loaded=set()
+
+    def _rows(self,z,key):
+        n=z[f'{key}_n'];first=np.concatenate([[0],np.cumsum(n)[:-1]])
+        return [dict(st=z[f'{key}_st'][d],h=z[f'{key}_mh'][d],c=z[f'{key}_mc'][d],acts=z[f'{key}_acts'][first[d]:first[d]+n[d]],
+                     top=int(z[f'{key}_top'][d]),pick=int(z[f'{key}_pick'][d]),m=float(z[f'{key}_m'][d]) if f'{key}_m' in z else 1.,
+                     update=int(z['update'])) for d in range(len(n))]
+
+    def _first_choice(self,model,device,rows):
+        """The network's first choice and P(row['pick']) at each row (no gradient, its own memory input)."""
+        first=np.zeros(len(rows),dtype=np.int64);mass=np.zeros(len(rows));was=model.training;model.eval()
+        try:
+            with torch.no_grad():
+                for i in range(0,len(rows),256):
+                    part=rows[i:i+256];chunk=self.pack(part)
+                    counts=chunk['counts'];put=lambda a:torch.from_numpy(np.ascontiguousarray(a)).to(device)
+                    owners=torch.repeat_interleave(torch.arange(len(part),device=device),put(counts),output_size=int(counts.sum()))
+                    out=model(put(chunk['states']),put(chunk['actions']),owners,counts=counts,memory=(put(chunk['h']),put(chunk['c'])))
+                    logits=out[0].float().cpu().numpy();at=0
+                    for j,k in enumerate(counts):
+                        lg=logits[at:at+k];at+=k;p=np.exp(lg-lg.max());p/=p.sum()
+                        first[i+j]=int(lg.argmax());mass[i+j]=float(p[part[j]['pick']])
+        finally:
+            if was:model.train()
+        return first,mass
+
+    def refresh(self,model,device):
+        """New feed files: measured (if never measured before), then their changes join the window. Returns the held-out
+        measurement of the files measured now (None when there were none)."""
+        feed=self.folder/'feed'
+        files=sorted(f for f in feed.glob('r*.npz') if not f.name.endswith('.tmp.npz') and f.name not in self.loaded) if feed.exists() else []
+        held=dict(files=0,changes=0,found=0,mass=0.,target=0.,strong=0,strong_found=0,kept=0,kept_agree=0,snapshot_lag=[])
+        measured=False
+        for f in files:
+            try:z=dict(np.load(f))
+            except Exception as exc:
+                print(f'[{now()}] teacher feed {f.name} unreadable ({type(exc).__name__}); skipped for now',flush=True);continue
+            changes=self._rows(z,'c') if 'c_n' in z else [];kept=self._rows(z,'k') if 'k_n' in z else []
+            if f.name not in self.seen:
+                measured=True;held['files']+=1;held['snapshot_lag'].append(int(z['update']))
+                if changes:
+                    first,mass=self._first_choice(model,device,changes)
+                    picks=np.array([r['pick'] for r in changes]);m=np.array([r['m'] for r in changes]);strong=m>=.5
+                    held['changes']+=len(changes);held['found']+=int((first==picks).sum());held['mass']+=float(mass.sum());held['target']+=float(m.sum())
+                    held['strong']+=int(strong.sum());held['strong_found']+=int(((first==picks)&strong).sum())
+                if kept:
+                    first,_=self._first_choice(model,device,kept)
+                    held['kept']+=len(kept);held['kept_agree']+=int((first==np.array([r['top'] for r in kept])).sum())
+                self.seen.add(f.name)
+            self.loaded.add(f.name)
+            for r in changes:r.update(logm=math.log(max(r['m'],1e-6)));self.window.append(r)
+            while len(self.window)>self.window_size:self.window.popleft()
+        if measured:
+            tmp=self.seen_path.with_suffix('.tmp');tmp.write_text(json.dumps(sorted(self.seen)),encoding='utf-8');os.replace(tmp,self.seen_path)
+            n=max(1,held['changes'])
+            return dict(files=held['files'],changes=held['changes'],found=held['found'],found_rate=round(held['found']/n,4),mass=round(held['mass']/n,4),
+                        target=round(held['target']/n,4),strong=held['strong'],strong_found=held['strong_found'],kept=held['kept'],
+                        kept_agree_rate=round(held['kept_agree']/max(1,held['kept']),4),snapshot_updates=held['snapshot_lag'])
+        return None
+
+    def pack(self,rows):
+        counts=np.array([len(r['acts']) for r in rows],dtype=np.int64);offsets=np.cumsum(counts)-counts
+        return dict(states=np.stack([r['st'] for r in rows]).astype(np.float32),actions=np.concatenate([r['acts'] for r in rows]).astype(np.float32),
+                    counts=counts,h=np.stack([r['h'] for r in rows]).astype(np.float32),c=np.stack([r['c'] for r in rows]).astype(np.float32),
+                    pick_flat=offsets+np.array([r['pick'] for r in rows],dtype=np.int64),logm=np.array([r.get('logm',0.) for r in rows],dtype=np.float32))
+
+    def batch(self):
+        """This update's teacher rows: --teacher-rows drawn from the window without replacement, in chunks."""
+        if not self.window or self.weight<=0:return None
+        take=self.rng.choice(len(self.window),size=min(self.rows,len(self.window)),replace=False);rows=[self.window[i] for i in take]
+        return dict(weight=self.weight,chunks=[self.pack(rows[i:i+self.chunk]) for i in range(0,len(rows),self.chunk)],window=len(self.window))
+
+
+class DuoFeed:
+    """--duo-feed (2026-11-29, user: 「加入雙模型對手」): games of tools/duo_feed.py against the two-model opponent -- the main
+    network (a recent raw policy snapshot) plus the teacher's search (every option to the end of the turn in worlds
+    resampled from that seat's own view, own turns only; nothing hidden is read) -- with the learning seat sampled from
+    the same snapshot and recorded the way the C++ Runner records a learning seat (tactics.py agent `learn`):
+    <folder>/games/<seed>-<seat>.npz.  Each update takes at most `backlog` of them, oldest first; a game whose snapshot
+    is more than `max_age` updates behind is moved to stale/ unused.  Their rows train like the Hell games: weighted up
+    so that they carry `share` of the policy weight (capped by --duo-weight-cap, else --hell-weight-cap; never below 1); the sampling lag is
+    corrected by the decoupled PPO importance weight like any other row.  Taken files move to used/ once the update is done."""
+    def __init__(self,folder,share,max_age,backlog):
+        self.folder=Path(folder);self.share=share;self.max_age=max_age;self.backlog=backlog
+        for d in ('games','used','stale'):(self.folder/d).mkdir(parents=True,exist_ok=True)
+
+    @staticmethod
+    def game(z):
+        """The Runner.collect() game dict of one recorded learning seat (game_trajectories' input)."""
+        seat=int(z['seat']);w=int(z['winner']);winner='draw' if w==2 else w
+        record=dict(states=z['states'].astype(np.float32),actions=z['actions'].astype(np.float32),counts=z['counts'],choices=z['choices'],
+                    logps=z['logps'],values=z['values'],potentials=z['potentials'],versions=z['versions'],decision_steps=z['decision_steps'],
+                    memories=z['memories'])
+        return dict(result=dict(winner=winner,seed=int(z['seed']),learner_win=winner==seat,opponent_start_hp=int(z['hp'][1]),learner_start_hp=int(z['hp'][0])),
+                    final_version=int(z['final_version']),failure='',versus=True,seats={seat:record})
+
+    def waiting(self):
+        return sorted((f for f in (self.folder/'games').glob('*.npz') if not f.name.endswith('.tmp.npz')),key=lambda f:(f.stat().st_mtime,f.name))
+
+    def take(self,update,model):
+        """(items, stale): this update's games as trajectories, and how many were too old."""
+        items=[];stale=0
+        for f in self.waiting():
+            if len(items)>=self.backlog:break
+            try:z=dict(np.load(f))
+            except Exception as exc:
+                print(f'[{now()}] duo feed {f.name} unreadable ({type(exc).__name__}); skipped for now',flush=True);continue
+            age=update-int(z['update'])
+            if age>self.max_age:
+                os.replace(f,self.folder/'stale'/f.name);stale+=1;continue
+            game=self.game(z);trajs=game_trajectories(game,model)
+            items.append(dict(game=game,rows=[row for traj,_ in trajs for row in traj],trajs=trajs,age=age,file=f,
+                              searched=int(z['opponent_searched']),changed=int(z['opponent_changed']),seconds=float(z['seconds'])))
+        return items,stale
+
+    def commit(self,items):
+        for item in items:
+            try:os.replace(item['file'],self.folder/'used'/item['file'].name)
+            except OSError as exc:print(f'[{now()}] duo feed {item["file"].name} not moved ({exc})',flush=True)
 
 
 # ---------------------------------------------------------------- trainer
@@ -630,6 +790,11 @@ class Trainer:
         # Forcing probability by rule id (index 0 unused); None: every rule uses --guided-tries.
         self.rule_rates=[args.rule_rates.get(name,args.guided_tries) for name in ('',)+RECOMMEND_RULES] if args.rule_rates else None
         self.ppo.entropy=self.progress.get('entropy_coef',args.entropy) if args.entropy_floor>0 else args.entropy
+        # The search teacher (2026-11-25, TeacherFeed): rows of tools/teacher_feed.py, a hinge term in update_packed.
+        self.teacher=TeacherFeed(args.teacher_feed,args.teacher_weight,args.teacher_rows,args.teacher_window,args.teacher_chunk,args.seed) if args.teacher_feed else None
+        self.teacher_held=None
+        # The two-model opponent (2026-11-29, DuoFeed): games of tools/duo_feed.py, weighted like the Hell games.
+        self.duo=DuoFeed(args.duo_feed,args.duo_share,args.duo_max_age,args.duo_backlog) if args.duo_feed else None
         recipe=self.recipe();history=self.progress.setdefault('recipe_history',[])
         if self.progress.get('recipe')!=recipe:
             history.append(dict(update=self.progress['updates'],at=now(),recipe=recipe,previous=self.progress.get('recipe')))
@@ -650,7 +815,7 @@ class Trainer:
         cpp_evaluation=args.eval_backend=='cpp-cuda' and args.eval_workers>0
         if cpp_evaluation:
             if not torch.cuda.is_available():raise RuntimeError('C++/GPU evaluation requires CUDA')
-            self.cpp_evaluator=CppEvaluationClient(self.out,args.eval_workers,args.eval_concurrent,args.eval_gpu_memory_fraction)
+            self.cpp_evaluator=CppEvaluationClient(self.out,args.eval_workers,args.eval_concurrent,args.eval_gpu_memory_fraction,opponent=args.eval_opponent)
         if args.baseline_workers>0 or args.eval_workers>0 and not cpp_evaluation:
             # Spawned workers commit about cpu.WORKER_GB each (less with the CPU-only interpreter); the extra daytime
             # workers are only started if the machine's commit headroom covers every worker (2026-11-05 exhaustion).
@@ -687,7 +852,10 @@ class Trainer:
                     history_window=a.history_window,eval_priority=not a.no_eval_priority,eval_backend=a.eval_backend,
                     eval_concurrent=a.eval_concurrent if a.eval_backend=='cpp-cuda' else None,
                     eval_gpu_memory_fraction=a.eval_gpu_memory_fraction if a.eval_backend=='cpp-cuda' else None,
-                    evaluation_protocol=CPP_EVAL_PROTOCOL if a.eval_backend=='cpp-cuda' else LEGACY_PROTOCOL,
+                    evaluation_protocol=(NEURAL_PROTOCOL if a.eval_opponent else CPP_EVAL_PROTOCOL) if a.eval_backend=='cpp-cuda' else LEGACY_PROTOCOL,
+                    # 2026-11-27 (user): formal evaluations and the Hell training games against the shipped Hell network (recorded only when used).
+                    **(dict(eval_opponent=str(Path(a.eval_opponent).resolve())) if a.eval_opponent else {}),
+                    **(dict(hell_net=str(Path(a.hell_net).resolve()),cpp_hell_backlog=a.cpp_hell_backlog) if a.hell_net else {}),
                     critic=a.critic,ema=a.ema or None,enemy_hp_share=a.enemy_hp_share or None,enemy_hp_extra=(a.enemy_hp_extra or 'auto') if a.enemy_hp_share>0 else None,
                     **(dict(human_pool=str(a.human_pool.resolve()),human_share=a.human_share,human_stage=a.human_stage) if a.human_share>0 else {}),
                     # Recorded only when used (2026-11-16), so earlier recipes and their version history stay unchanged.
@@ -697,6 +865,15 @@ class Trainer:
                     # 2026-11-17: the hoarding opponent and the measured hold table (recorded only when used).
                     **(dict(hoard_share=a.hoard_share) if a.hoard_share>0 else {}),
                     **(dict(hold_bases=','.join(self.hold_bases)) if getattr(self,'hold_bases',None) else {}),
+                    # 2026-11-25: the search teacher (recorded only when used).
+                    **(dict(teacher_feed=str(Path(a.teacher_feed).resolve()),teacher_weight=a.teacher_weight,teacher_rows=a.teacher_rows,
+                            teacher_window=a.teacher_window,teacher_chunk=a.teacher_chunk) if getattr(a,'teacher_feed',None) else {}),
+                    # 2026-11-29: the two-model opponent (recorded only when used).
+                    **(dict(duo_feed=str(Path(a.duo_feed).resolve()),duo_share=a.duo_share,duo_max_age=a.duo_max_age,duo_backlog=a.duo_backlog)
+                       if getattr(a,'duo_feed',None) else {}),
+                    **(dict(duo_weight_cap=a.duo_weight_cap) if getattr(a,'duo_feed',None) and getattr(a,'duo_weight_cap',0) else {}),
+                    **(dict(day_cpp_threads=a.day_cpp_threads) if getattr(a,'day_cpp_threads',0) else {}),
+                    **(dict(day_hell_threads=a.day_hell_threads) if getattr(a,'day_hell_threads',0) else {}),
                     **(dict(critic_init=a.critic_init,critic_lr=a.critic_lr,critic_weight_decay=a.critic_weight_decay,critic_epochs=a.critic_epochs,
                             critic_minibatch=a.critic_minibatch,critic_replay=a.critic_replay) if a.critic=='full' else {}),
                     # Recorded only when used, so a run without it keeps its recipe (and its version history) unchanged.
@@ -879,7 +1056,7 @@ class Trainer:
         """Resume the interrupted exam with its original seeds and frozen EMA."""
         if not self.cpp_evaluator or self.pending_eval:raise RuntimeError('Cannot restore this evaluation')
         folder=Path(folder);job=json.loads((folder/'job.json').read_text(encoding='utf-8'))
-        if job['protocol']!=CPP_EVAL_PROTOCOL:raise RuntimeError('Unsupported recovery protocol')
+        if job['protocol']!=self.cpp_evaluator.protocol:raise RuntimeError('Unsupported recovery protocol')
         metadata=dict(job['metadata']);metadata.update(results=[],started=time.time(),resumed_from=str(folder))
         self.cpp_evaluator.submit(metadata['label'],job['cases'],job['metadata'],resume_from=folder)
         metadata['worker_directory']=str(self.cpp_evaluator.folder);self.pending_eval=metadata
@@ -903,11 +1080,12 @@ class Trainer:
         else:  # holdout
             start=reserve_holdout(self.out,self.target);seeds=list(range(start,start+self.target['holdout_seed_count']));hp=self.target['new_start_hp']
             label=f'holdout-u{update:06d}';number=None
-        cases=[dict(seed=s,seat=seat,hp=hp,mode='baseline',checkpoint=str(policy),baseline_budget=4,evaluation=True,deterministic=True,shaping=0,
+        neural=bool(self.cpp_evaluator and self.cpp_evaluator.opponent)
+        cases=[dict(seed=s,seat=seat,hp=hp,mode='hellnet' if neural else 'baseline',checkpoint=str(policy),baseline_budget=4,evaluation=True,deterministic=True,shaping=0,
                     gae_clock=CLOCK,gae_lambda=LAMBDA,gamma=GAMMA,max_decisions=4000,inference_device='cuda' if self.cpp_evaluator else 'cpu')
                for s in seeds for seat in (0,1)]
         self.pending_eval=dict(kind=kind,label=label,number=number,update=update,hp=hp,seed_start=start,total=len(cases),results=[],started=time.time(),
-                               weights=weights,checkpoint=str(policy),evaluation_protocol=CPP_EVAL_PROTOCOL if self.cpp_evaluator else LEGACY_PROTOCOL)
+                               weights=weights,checkpoint=str(policy),evaluation_protocol=self.cpp_evaluator.protocol if self.cpp_evaluator else LEGACY_PROTOCOL)
         if self.cpp_evaluator:
             self.cpp_evaluator.submit(label,cases,{k:v for k,v in self.pending_eval.items() if k!='results'})
             self.pending_eval['worker_directory']=str(self.cpp_evaluator.folder)
@@ -921,6 +1099,8 @@ class Trainer:
                                minutes=round((time.time()-e['started'])/60,1),finished=now(),weights=e.get('weights','raw'),checkpoint=e.get('checkpoint'),rules=self.rules['version'],baseline_adapter=BASELINE_ADAPTER_VERSION,
                                evaluation_protocol=e.get('evaluation_protocol',LEGACY_PROTOCOL),worker_directory=e.get('worker_directory'),
                                resumed_from=e.get('resumed_from'))
+        if e.get('evaluation_protocol')==NEURAL_PROTOCOL:  # no search clock; the opponent is the Hell network at HP 10
+            record.update(baseline_budget=None,baseline_adapter=None,opponent=self.cpp_evaluator.opponent,opponent_sha256=self.cpp_evaluator.opponent_sha256,opponent_hp=10)
         if self.cpp_evaluator:
             record['backend_stats']=json.loads((self.cpp_evaluator.folder/'state.json').read_text(encoding='utf-8'))
         write_json(self.out/'validations'/f'{e["label"]}.json',dict(record,games=e['results']))
@@ -971,11 +1151,14 @@ class Trainer:
     def hell_threads(self):
         """C++ threads for games against the C++ old Hell: --cpp-hell-threads, scaled by the CPU budget (half on weekday evenings)."""
         a=self.args
+        if a.cpp_hell_threads>0 and getattr(a,'day_hell_threads',0) and cpu.share()>=1:return a.day_hell_threads
         return max(1,int(round(a.cpp_hell_threads*cpu.share()))) if a.cpp_hell_threads>0 else 0
 
     def threads(self):
         if self.args.cpp_threads:return self.args.cpp_threads
         share=cpu.share();total=os.cpu_count() or 8
+        # 2026-11-29: outside weekday evenings a fixed count leaves the rest of the CPUs to tools/duo_feed.py
+        if getattr(self.args,'day_cpp_threads',0) and share>=1:return self.args.day_cpp_threads
         workers=getattr(self,'workers',None)
         background=(workers.active(share>=1) if workers else 0)+(self.args.eval_workers if workers or self.cpp_evaluator else 0)
         reserve=1 if getattr(self,'async_mode',False) else 0  # the learner thread runs beside the collector
@@ -1001,19 +1184,33 @@ class Trainer:
         if self.pending_eval and len(self.pending_eval['results'])>=self.pending_eval['total']:self.finish_evaluation()
         return rows,baseline
 
-    def learn(self,rows,hell_rows,trajs=(),hell_trajs=()):
-        """PPO on the C++ rows plus the old-Hell rows (weighted); returns metrics, the value fit on fresh rows and
-        the full critic's metrics (None without --critic full). trajs/hell_trajs: (rows, bootstrap) of the same rows."""
+    def duo_weight(self,base,duo_rows):
+        """Policy weight of each two-model-opponent row so that they carry --duo-share of the batch's policy weight
+        (base: the C++ rows plus the weighted Hell rows); capped by --duo-weight-cap (0: --hell-weight-cap), never below 1."""
+        a=self.args
+        if not self.duo or not duo_rows or not base:return 1.
+        cap=getattr(a,'duo_weight_cap',0) or a.hell_weight_cap
+        return float(min(cap,max(1.,a.duo_share/(1-a.duo_share)*base/duo_rows)))
+
+    def learn(self,rows,hell_rows,trajs=(),hell_trajs=(),duo_rows=()):
+        """PPO on the C++ rows plus the old-Hell rows (weighted) and the two-model-opponent rows (weighted, --duo-feed);
+        returns metrics, the value fit on fresh rows and the full critic's metrics (None without --critic full).
+        trajs/hell_trajs: (rows, bootstrap) of the same rows."""
+        duo_rows=list(duo_rows)
         if getattr(self.model,'memory',0):
             # Rows without a recorded memory (Python old-Hell workers, a bank that was not used) cannot train a memory
             # network; they are dropped and counted, never silently trained as if the memory were zero.
-            dropped=sum(1 for row in rows+hell_rows if row.get('memory') is None)
+            dropped=sum(1 for row in rows+hell_rows+duo_rows if row.get('memory') is None)
             rows=[row for row in rows if row.get('memory') is not None];hell_rows=[row for row in hell_rows if row.get('memory') is not None]
+            duo_rows=[row for row in duo_rows if row.get('memory') is not None]
             trajs=[t for t in trajs if all(row.get('memory') is not None for row in t[0])];hell_trajs=[t for t in hell_trajs if all(row.get('memory') is not None for row in t[0])]
             if dropped:print(f'[{now()}] {dropped} rows without memory dropped from the update',flush=True)
         weight=self.hell_weight(len(rows),len(hell_rows))
         for row in hell_rows:row['weight']=weight
+        duo_weight=self.duo_weight(len(rows)+weight*len(hell_rows),len(duo_rows))
+        for row in duo_rows:row['weight']=duo_weight
         fit=dict(cpp=value_fit(rows),hell=value_fit(hell_rows))
+        if duo_rows:fit['duo']=value_fit(duo_rows)
         amp=None if self.args.amp=='fp32' else self.args.amp
         critic=step=None
         if self.full_critic is not None:
@@ -1025,7 +1222,7 @@ class Trainer:
                             replay=self.critic_replay,
                             separate=dict(hell=(self.hell_critic,self.hell_critic_optimizer,self.args.critic_hell_minibatch)) if self.hell_critic is not None else None)
             critic=step.before(dict(cpp=usable(trajs),hell=usable(hell_trajs)))
-        batch=rows+hell_rows
+        batch=rows+hell_rows+duo_rows
         self.model.train()
         self.ppo.advice=self.advice_weight()
         self.ppo.encourage=self.encourage_weight()
@@ -1034,10 +1231,17 @@ class Trainer:
             if self.ppo.encourage and row.get('recommend'):
                 good=[i for i,r in row['recommend'] if r in self.encourage_ids]
                 if good:row['encourage']=good
-        metrics=self.ppo.update_packed(batch,amp=amp,decoupled=not self.args.no_decoupled) if batch else {}
+        self.teacher_held=None
+        if self.teacher is not None and batch:
+            # new feed files are measured on the network as it is now (before this update's steps), then the window feeds the term
+            self.teacher_held=self.teacher.refresh(self.model,self.device);self.ppo.teacher=self.teacher.batch()
+        try:metrics=self.ppo.update_packed(batch,amp=amp,decoupled=not self.args.no_decoupled) if batch else {}
+        finally:self.ppo.teacher=None
+        if self.teacher is not None:metrics=dict(metrics,teacher_window=len(self.teacher.window))
         if step is not None:critic=step.after(critic)
-        total=len(rows)+weight*len(hell_rows)
+        total=len(rows)+weight*len(hell_rows)+duo_weight*len(duo_rows)
         metrics=dict(metrics,hell_rows=len(hell_rows),hell_weight=round(weight,3),hell_policy_share=round(weight*len(hell_rows)/total,4) if total else 0.)
+        if self.duo:metrics.update(duo_rows=len(duo_rows),duo_weight=round(duo_weight,3),duo_policy_share=round(duo_weight*len(duo_rows)/total,4) if total else 0.)
         return metrics,fit,critic
 
     def update(self,actor):
@@ -1118,14 +1322,27 @@ class Trainer:
             hell_rows.extend(item['rows']);hell_trajs.extend(item.get('trajs') or ())
             if extra(game):cpp_hell['extra_games']+=1;cpp_hell['extra_wins']+=bool(game['result']['learner_win'])
             else:cpp_hell['games']+=1;cpp_hell['wins']+=bool(game['result']['learner_win'])
-            cpp_hell['rows']+=len(item['rows']);cpp_hell['decisions']+=game['hell_decisions'];cpp_hell['seconds']+=game['hell_seconds']
-            cpp_hell['rejected']+=game['hell_rejected']
+            # (Hell-network games, --hell-net, have no search: these stay 0)
+            cpp_hell['rows']+=len(item['rows']);cpp_hell['decisions']+=game.get('hell_decisions',0);cpp_hell['seconds']+=game.get('hell_seconds',0.)
+            cpp_hell['rejected']+=game.get('hell_rejected',0)
         p['games']['cpp_hell']=p['games'].get('cpp_hell',0)+cpp_hell['games']+cpp_hell['extra_games']
-        metrics,fit,critic=self.learn(rows,hell_rows,trajs,hell_trajs)
+        # The two-model opponent (--duo-feed): finished games of tools/duo_feed.py, at most --duo-backlog, oldest first.
+        duo_items,duo_stale=self.duo.take(p['updates'],self.model) if self.duo else ([],0)
+        duo_rows=[row for item in duo_items for row in item['rows']]
+        metrics,fit,critic=self.learn(rows,hell_rows,trajs,hell_trajs,duo_rows=duo_rows)
+        if self.duo:
+            self.duo.commit(duo_items);p['games']['duo']=p['games'].get('duo',0)+len(duo_items)
+            duo_wins=sum(bool(item['game']['result']['learner_win']) for item in duo_items)
+            duo=dict(duo_games=len(duo_items),duo_wins=duo_wins,duo_win_rate=duo_wins/len(duo_items) if duo_items else None,duo_rows=len(duo_rows),
+                     duo_stale=duo_stale,duo_waiting=len(self.duo.waiting()),
+                     duo_age=round(float(np.mean([item['age'] for item in duo_items])),1) if duo_items else None,
+                     duo_changed=round(float(np.mean([item['changed'] for item in duo_items])),2) if duo_items else None,
+                     duo_minutes=round(float(np.mean([item['seconds'] for item in duo_items]))/60,1) if duo_items else None)
+        else:duo={}
         guided=self.guided_stats(rows,hell_rows)
         if metrics.get('entropy') is not None:self.adapt_entropy(metrics['entropy'])  # the bonus for the next update
         self.update_ema()
-        p['updates']+=1;p['samples']+=len(rows)+len(hell_rows)
+        p['updates']+=1;p['samples']+=len(rows)+len(hell_rows)+len(duo_rows)
         human=self.human_course.commit(items,p) if self.human_course else None
         if self.collector:self.collector.publish(self.model,p['updates'])
         if self.device.type=='cuda':torch.cuda.empty_cache()
@@ -1159,7 +1376,8 @@ class Trainer:
                     hold_bases=','.join(self.hold_bases) or None,
                     cpp_hell_extra_games=cpp_hell['extra_games'],
                     cpp_hell_extra_win_rate=cpp_hell['extra_wins']/cpp_hell['extra_games'] if cpp_hell['extra_games'] else None,
-                    value_fit=fit,full_critic=critic,ema=self.args.ema or None,
+                    **duo,
+                    value_fit=fit,full_critic=critic,ema=self.args.ema or None,teacher=self.teacher_held,
                     guided=guided,human_learning=human,entropy_bonus=round(self.ppo.entropy,5) if a.entropy_floor>0 else None,
                     metrics={k:v for k,v in metrics.items() if isinstance(v,(int,float))})
         with self.metrics_path.open('a',encoding='utf-8') as handle:handle.write(json.dumps(record,ensure_ascii=False)+'\n')
@@ -1197,6 +1415,11 @@ class Trainer:
                 critic_text=f', full critic EV {full.get("own_ev")} -> {full.get("full_ev")}' if full else ''
                 if record.get('guided'):critic_text+=f', tries {record["guided"]["forced"]}'
                 if record.get('entropy_bonus') is not None:critic_text+=f', entropy bonus {record["entropy_bonus"]}'
+                tm=record['metrics']
+                if tm.get('teacher_rows'):critic_text+=f', teacher {tm["teacher_rows"]} rows P {tm["teacher_mass"]:.3f}/{tm["teacher_target"]:.3f}'
+                if record.get('teacher'):
+                    th=record['teacher'];critic_text+=f', teacher new {th["changes"]} found {th["found"]} kept {th["kept_agree_rate"]:.3f}'
+                if record.get('duo_games'):critic_text+=f', duo {record["duo_games"]} games {record["duo_rows"]} rows x{tm.get("duo_weight")}'
                 print(f'[{now()}] update {record["update"]}: {record["games"]} c++ games ({record["selfplay_games_per_hour"]}/h), '
                       f'{record["python_hell_games"]} hell games, {record["cpp_hell_games"]} c++ hell games, rows {record["rows"]}, {record["batch_seconds"]}s '
                       f'(wait {record["collection_seconds"]}s, learn {record["update_seconds"]}s, lag {record["policy_lag"]}, value EV {fit.get("explained_variance")}{critic_text})',flush=True)
@@ -1230,6 +1453,23 @@ def parse_arguments(argv=None):
                         'habit (rl_duel/hoarder.py: keeps its finishing cards for one wave and the club six for the attack; 2026-11-17)')
     parser.add_argument('--hold-table',type=Path,help='JSON file {"bases": [...]}: cards the hold_wait encouragement keeps until the opponent acts '
                         '(written by tools/hold_probe.py from paired measurements; re-read every update; 2026-11-17)')
+    # The two-model opponent (2026-11-29, user: 「加入雙模型對手」; tools/duo_feed.py, DuoFeed).
+    parser.add_argument('--duo-feed',type=Path,help='Folder of tools/duo_feed.py (its games/ files): games against the main network plus the '
+                        "teacher's search, the learner seat sampled from the same snapshot; trained like the Hell games")
+    parser.add_argument('--duo-share',type=float,default=.02,help='Share of the policy weight the two-model-opponent rows are weighted up to '
+                        '(capped by --duo-weight-cap; the CPU games are few, ~0.3%% of the rows unweighted)')
+    parser.add_argument('--duo-weight-cap',type=float,default=0.,help='Largest weight of one two-model-opponent row (0: --hell-weight-cap)')
+    parser.add_argument('--duo-max-age',type=int,default=40,help='Two-model games whose snapshot is more updates behind are not used (moved to stale/)')
+    parser.add_argument('--duo-backlog',type=int,default=8,help='Two-model games taken per update at most (oldest first)')
+    # The search teacher (2026-11-25, user: 「讓搜尋在主訓練裡持續當老師」; tools/teacher_feed.py, TeacherFeed, PPO.teacher_term).
+    parser.add_argument('--teacher-feed',type=Path,help='Folder of tools/teacher_feed.py (its feed/ files): boards where the search would change the '
+                        "network's move; a hinge term raises that move up to the share the lead-tilted policy gives it")
+    parser.add_argument('--teacher-weight',type=float,default=.2,help='Weight of the teacher term (mean hinge over a chunk of teacher rows). '
+                        'Offline (2026-11-25) one chunk of 16 rows far below m gave a gradient of ~130 per unit weight against ~10 of a PPO minibatch '
+                        '(both clipped to --max-grad-norm afterwards): 0.2 leans that step towards the teacher without drowning the PPO rows in it')
+    parser.add_argument('--teacher-rows',type=int,default=512,help='Teacher rows used per update (drawn from the window)')
+    parser.add_argument('--teacher-window',type=int,default=4096,help='Newest teacher rows kept to draw from')
+    parser.add_argument('--teacher-chunk',type=int,default=16,help='Teacher rows per minibatch step that carries them')
     parser.add_argument('--width',type=int,help='New run only: card network width (distilled from --init-from)')
     parser.add_argument('--layers',type=int,default=2);parser.add_argument('--heads',type=int,default=4)
     parser.add_argument('--distill-games',type=int,default=384);parser.add_argument('--distill-epochs',type=int,default=4)
@@ -1251,12 +1491,19 @@ def parse_arguments(argv=None):
     parser.add_argument('--hell-weight-cap',type=float,default=8.,help='Largest weight of one old-Hell row')
     parser.add_argument('--sync',action='store_true',help='Original loop: collect a batch, then train (no background collection)')
     parser.add_argument('--cpp-threads',type=int,default=0,help='Fixed C++ thread count (0: from the CPU budget minus background workers)')
+    parser.add_argument('--day-cpp-threads',type=int,default=0,help='Self-play C++ threads outside weekday evenings (0: from the CPU budget; '
+                        'the evening budget is unchanged)')
+    parser.add_argument('--day-hell-threads',type=int,default=0,help='Hell-game C++ threads outside weekday evenings (0: --cpp-hell-threads)')
     parser.add_argument('--cpp-hell-threads',type=int,default=0,help='C++ threads for games against the C++ port of the old Hell (0: none; '
                         'halved on weekday evenings with the CPU budget). Formal evaluation uses --eval-backend.')
     parser.add_argument('--cpp-hell-concurrent',type=int,default=48,help='Concurrent games against the C++ Hell')
     parser.add_argument('--cpp-hell-budget',type=float,default=.5,help='Search budget of the C++ Hell (seconds of its virtual clock)')
     parser.add_argument('--cpp-hell-step',type=float,default=.00089,help='Virtual seconds per clock read (sim/hell/calibration.json)')
     parser.add_argument('--cpp-hell-backlog',type=int,default=256,help='Finished C++ Hell games kept waiting before that collector pauses')
+    parser.add_argument('--hell-net',type=Path,help='2026-11-27: the Hell training games play this network (argmax, the shipped Hell) instead of '
+                        'the C++ old Hell search; still weighted by --hell-share. Use --cpp-hell-backlog to cap the games taken per update')
+    parser.add_argument('--eval-opponent',type=Path,help='2026-11-27: formal validations, the ruler and the holdout play this network (argmax, '
+                        'CPU-checked, HP 10; protocol cpp-hellnet-cuda-v1) instead of the frozen old Hell at 4 s')
     parser.add_argument('--amp',choices=('fp32','bf16'),default='fp32',help='Precision of the PPO update forward/backward')
     parser.add_argument('--no-decoupled',action='store_true',help='Clip around the sampling policy (original PPO) instead of the policy at the '
                         'start of the update with an importance correction for the collection lag (decoupled PPO)')
@@ -1322,6 +1569,8 @@ def parse_arguments(argv=None):
     if not (RUNS/args.name/'latest.pt').exists() and not args.init_from and not args.width:parser.error('--init-from (or --width for a random benchmark net) is required for a new run')
     if args.width and args.width%args.heads:parser.error('--width must be a multiple of --heads')
     if not 0<=args.hell_share<1:parser.error('--hell-share must be in [0, 1)')
+    if args.eval_opponent and (args.eval_backend!='cpp-cuda' or not Path(args.eval_opponent).is_file()):parser.error('--eval-opponent needs --eval-backend cpp-cuda and an existing checkpoint')
+    if args.hell_net and (args.cpp_hell_threads<=0 or not Path(args.hell_net).is_file()):parser.error('--hell-net needs --cpp-hell-threads > 0 and an existing checkpoint')
     if not 0<=args.enemy_hp_share<=1 or args.enemy_hp_extra<0:parser.error('--enemy-hp-share must be in [0, 1] and --enemy-hp-extra >= 0')
     if not 0<=args.guided_tries<=1 or args.advice_weight<0 or args.advice_fade<=0:
         parser.error('--guided-tries must be in [0, 1], --advice-weight >= 0 and --advice-fade > 0')
@@ -1338,6 +1587,12 @@ def parse_arguments(argv=None):
         parser.error(f'--per-turn-rules / --rule-rates: rules from {", ".join(RECOMMEND_RULES)}, probabilities in [0, 1]')
     if args.entropy_floor<0 or (args.entropy_floor>0 and (args.entropy_max<args.entropy or args.entropy_rate<=0)):
         parser.error('--entropy-floor needs --entropy-max >= --entropy and --entropy-rate > 0')
+    if args.teacher_feed and (args.teacher_weight<0 or args.teacher_rows<1 or args.teacher_window<1 or args.teacher_chunk<1):
+        parser.error('--teacher-weight >= 0; --teacher-rows, --teacher-window and --teacher-chunk >= 1')
+    if args.day_cpp_threads<0 or args.day_hell_threads<0:parser.error('--day-cpp-threads / --day-hell-threads must be >= 0')
+    if args.duo_weight_cap<0:parser.error('--duo-weight-cap must be >= 0')
+    if args.duo_feed and (not 0<args.duo_share<.5 or args.duo_max_age<1 or args.duo_backlog<1):
+        parser.error('--duo-feed needs 0 < --duo-share < 0.5, --duo-max-age and --duo-backlog >= 1')
     return args
 
 

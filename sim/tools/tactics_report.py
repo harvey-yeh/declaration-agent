@@ -111,7 +111,11 @@ def job_of(cmd, runs):
         if ' fit' in f' {text} ' and '--data' in text:return 'fit', '訓練回合模型'
         if 'strategy' in cmd:return 'strategy', '訓練策略模型'
     if 'tactic_state.py' in text:return 'state', '訓練狀態的改變'
-    if 'selfplay_fit.py' in text:return 'selffit', '互打迴圈：訓練新一版網路'
+    if 'selfplay_recheck.py' in text:return 'recheck', '量老師換步有多少是抽樣雜訊（同一步換新世界重搜）'
+    if 'selfplay_fit.py' in text:
+        if 'probe-r00' in text:return 'selffit-probe', '試訓練配方（同一份互打資料）'
+        return ('selffit-prior', '比較另一種訓練目標：訓練中') if 'prior' in cmd else ('selffit', '互打迴圈：訓練新一版網路')
+    if 'prior_r00.py' in text:return 'priorctl', '比較另一種訓練目標（主控程序）'
     if 'selfplay_loop.py' in text:return 'selfloop', '互打迴圈（主控程序）'
     if any(k in text for k in ('strat_tune.py', 'after_state.py', 'after_loop.py', 'two_stage_loop.py', 'strat_net.py')):return 'student', '訓練學生（策略網路／評估模型）'
     if 'tactics.py' in text:
@@ -275,6 +279,7 @@ APPROACHES = [
 
 
 SELF = 'selfplay/loop'  # the self-play loop (selfplay_loop.py, 2026-11-23 15:10 on)
+PRIOR = 'selfplay/prior-r00'  # round 0's rows fitted with --target prior (2026-11-24), checked on round 0's fresh deals
 
 
 def self_history():
@@ -291,6 +296,10 @@ def self_rows():
         out.append(dict(key=f'self{k + 1}', name=f'互打第 {k + 1} 版：網路自己打（一次推論）', how=('主模型' if k == 0 else f'互打第 {k} 版') + '加老師雙方互打，再從互打記錄訓練出來的網路；打牌時只用它，不往後看'
                         '（就是放進遊戲時的樣子）。新牌是這一輪自己的一批，和只用主模型在同一批比', train=('驗證中' if k not in done else '互打迴圈產生'),
                         fixed=f'{r}/check-fixed', fresh=f'{r}/check-fresh', fresh_ref=f'{r}/check-fresh-main'))
+    if (BASE / PRIOR).exists():  # 2026-11-24: the same round-0 rows fitted with the other target, to choose the recipe
+        out.append(dict(key='self1prior', name='互打第 1 版（另一種訓練目標）', how='同一份第 0 輪互打記錄，改用「主模型的選項機率，按老師的分數加權」當訓練目標'
+                        '（互打第 1 版用的是「老師改掉的那一步」）。同一批新牌比，用來決定之後用哪一種目標', train='比較用，練 1 版',
+                        fixed=f'{PRIOR}/check-fixed', fresh=f'{PRIOR}/check-fresh', fresh_ref=f'{SELF}/r00/check-fresh-main'))
     return out
 
 

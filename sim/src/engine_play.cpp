@@ -662,12 +662,13 @@ Value Game::resolve_play(Value& f) {
                 for (const auto& u : record.get_list("consumed")) if (u.is_str() && in(lineage, u.str())) { hit = true; break; }
                 if (hit) for (const auto& u : record.get_list("produced")) if (!in(lineage, u.str())) lineage.push_back(u.str());
             }
-            std::vector<std::string> extra;
+            // lineage.update(<generator over self.cards>): CPython adds each yielded card before the generator tests the
+            // next one, so a later card (creation order) whose lineage names a card added in this same pass is taken too
+            // (2026-11-25, validation-0315: S4 recovered with new-card costs carried c98 whose lineage was ['c4']).
             for (const auto& entry : cards) {
                 for (const auto& l : entry.second.get_list("lineage"))
-                    if (l.is_str() && in(lineage, l.str())) { extra.push_back(entry.first); break; }
+                    if (l.is_str() && in(lineage, l.str())) { if (!in(lineage, entry.first)) lineage.push_back(entry.first); break; }
             }
-            for (const auto& u : extra) if (!in(lineage, u)) lineage.push_back(u);
             std::vector<std::string> ordered;
             for (const auto& entry : cards) if (in(lineage, entry.first)) ordered.push_back(entry.first);
             for (const auto& u : ordered) {

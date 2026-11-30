@@ -48,6 +48,10 @@ def groups(game,actor):
     if game.operation:
         if game.operation['actor']==actor:result.append(dict(type='end_operation',_plans=[dict(type='end_operation')]))
     elif game.stack:
+        # engine.start_operation needs can_respond(): a card that can be *played* now. release_domain is taken
+        # directly in the window (no operation needed), so it alone does not offer start_operation. Same rule as
+        # sim/src/decision.cpp (any_play). 2026-11-26: the old ('play','release_domain') test offered a start_operation
+        # the engine rejects (concept case human_recover_counter_borrow, u13680/14010/14025/14260/14540).
         if not game.stack[-1].get('immediate') and any(g['type']=='play' for g in result):
             result.append(dict(type='start_operation',_plans=[dict(type='start_operation')]))
         result.append(dict(type='pass',_plans=[dict(type='pass')]))

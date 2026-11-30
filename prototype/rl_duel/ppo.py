@@ -154,6 +154,22 @@ class PPO:
         self.belief=0.  # weight of the opponent-card guess (row['belief'] = true hidden codes, a label only)
         self.value_epochs=0  # extra critic-only passes over each batch after the PPO epochs
         self.segment=32  # memory networks: decisions per training segment (PackedRows; update_packed only)
+        self.teacher=None  # search teacher term for the next update_packed: dict(weight, chunks) (teacher_term, 2026-11-25)
+
+    def teacher_term(self,chunk,autocast,device):
+        """The search teacher (2026-11-25, user: 「讓搜尋在主訓練裡持續當老師」; sim/tools/teacher_feed.py): boards of the
+        main network's own games where the search found another move better.  Each row carries the network's inputs there
+        (state, options, the memory before the decision), the search's move and log m, the share the lead-tilted policy
+        gives that move.  Term: mean over the rows of max(0, log m - log P(move)) -- the move is raised until it has m and
+        never past it; nothing else is pulled anywhere (no target for the other options, no hold to an old policy).
+        Returns (term, log P(move) detached, log m)."""
+        put=lambda array:torch.from_numpy(np.ascontiguousarray(array)).to(device,non_blocking=True)
+        counts=chunk['counts'];size=len(counts)
+        owners=torch.repeat_interleave(torch.arange(size,device=device),put(counts),output_size=int(counts.sum()))
+        with autocast():
+            out=self.model(put(chunk['states']),put(chunk['actions']),owners,counts=counts,memory=(put(chunk['h']),put(chunk['c'])))
+        logprobs=segment_log_softmax(out[0],owners,size);picked=logprobs[put(chunk['pick_flat'])];logm=put(chunk['logm'])
+        return torch.relu(logm-picked).mean(),picked.detach(),logm
 
     KL_MIN_IMPORTANCE=.1  # decoupled update_packed: rows below this importance weight are left out of the KL statistics
 
@@ -319,9 +335,17 @@ class PPO:
         backup=dict(model={k:v.detach().clone() for k,v in self.model.state_dict().items()},optimizer=copy.deepcopy(self.optimizer.state_dict()))
         keys=('policy_loss','value_loss','entropy','approx_kl','clip_fraction','gradient_norm')
         totals=torch.zeros(len(keys),device=device);batches=0;kls=[]
+        # The search teacher (teacher_term): its chunks are spread evenly over the minibatches, round robin over the epochs,
+        # so each teacher row is seen once per update and the steps it shares stay ordinary PPO steps otherwise.
+        teaching=self.teacher if self.teacher and self.teacher.get('chunks') and self.teacher.get('weight',0)>0 else None
+        teacher_stats=dict(loss=0.,mass=0.,target=0.,satisfied=0.,rows=0)
         try:
-            for _ in range(self.epochs):
-                for part in batch.minibatches(self.minibatch):
+            for epoch in range(self.epochs):
+                parts=batch.minibatches(self.minibatch);at={}
+                if teaching:
+                    mine=teaching['chunks'][epoch::self.epochs]
+                    for slot,chunk in zip(np.linspace(0,len(parts)-1,len(mine)).round().astype(int) if mine else (),mine):at.setdefault(int(slot),[]).append(chunk)
+                for step,part in enumerate(parts):
                     if batch.segments is not None:mb=batch.minibatch_segments(part,device);index=mb['index']
                     else:index=part;mb=batch.minibatch(index,device)
                     size=mb['size']
@@ -355,6 +379,11 @@ class PPO:
                         count=encouraged.sum()
                         loss=loss+self.encourage*term.sum()/count.clamp(min=1.)
                         with torch.no_grad():encourage_sum+=term.sum();encouraged_sum+=(lse.exp()*encouraged).sum();encouraged_rows+=count
+                    for chunk in at.get(step,()):
+                        term,picked,logm=self.teacher_term(chunk,autocast,device)
+                        loss=loss+teaching['weight']*term;k=len(chunk['counts'])
+                        teacher_stats['loss']+=float(term)*k;teacher_stats['mass']+=float(picked.exp().sum());teacher_stats['target']+=float(logm.exp().sum())
+                        teacher_stats['satisfied']+=float((picked>=logm-1e-6).float().sum());teacher_stats['rows']+=k
                     self.optimizer.zero_grad(set_to_none=True);loss.backward()
                     norm=torch.nn.utils.clip_grad_norm_(self.model.parameters(),self.max_grad_norm)
                     self.optimizer.step();batches+=1
@@ -376,6 +405,12 @@ class PPO:
             seen=max(1.,float(encouraged_rows))
             advice.update(encourage_loss=float(encourage_sum)/seen,encouraged_mass=float(encouraged_sum)/seen,
                           encouraged_rows=int(batch.encouraged.sum()),encourage_weight=float(self.encourage))
+        if teaching:
+            # teacher_mass / teacher_target: mean P(the search's move) when its row was used (before that step) and mean m;
+            # teacher_satisfied: share of those rows already at m (the term is 0 there)
+            seen=max(1,teacher_stats['rows'])
+            advice.update(teacher_loss=teacher_stats['loss']/seen,teacher_mass=teacher_stats['mass']/seen,teacher_target=teacher_stats['target']/seen,
+                          teacher_satisfied=teacher_stats['satisfied']/seen,teacher_rows=int(teacher_stats['rows']),teacher_weight=float(teaching['weight']))
         result.update(imitation_loss=0.,belief_loss=0.,belief_hand_recall=0.,samples=batch.n,optimizer_steps=batches,
                       imitation_weight=0.,demonstration_samples=0,amp=amp or 'fp32',**advice,**lag)
         if batch.segments is not None:result.update(memory_segments=len(batch.segments),segment_length=self.segment)

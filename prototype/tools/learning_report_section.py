@@ -47,14 +47,20 @@ def collect_learning_reports(root,run,current_status=None):
                 experiment['resource_policy']=_read(folder/'resource-policy.json',{})
                 experiment['resources']=_read(folder/'resources.json',{})
                 experiment['resource_pause']=_read(folder/'resource-pause.json',{})
-    if active.get('pool'):
-        path=Path(active['pool']).resolve()
+    status=current_status if current_status is not None else _read(run/'status.json',{})
+    # 2026-11-30: the pool the main run actually trains on (its recipe human_pool, pool-v7 since 11-16) before the old
+    # pilot's active-pool.json (pool-v6), which the report showed until then.
+    pool_path=(status.get('recipe') or {}).get('human_pool') or active.get('pool')
+    if pool_path:
+        path=Path(pool_path).resolve()
         try:path.relative_to(midgame.resolve())
         except ValueError:warnings.append('課程資料路徑不在訓練資料夾內')
         else:
             manifest=_read(path/'manifest.json',{})
             pool={k:manifest.get(k) for k in ('positions','counts','sampling_protocol')}
-            pool['source_counts']={split:sum(s.get('split')==split for s in manifest.get('sources',[])) for split in ('train','validation')}
+            pool['name']=path.name
+            # sources that gave no position (skipped games) are not counted
+            pool['source_counts']={split:sum(s.get('split')==split and s.get('positions',1)>0 for s in manifest.get('sources',[])) for split in ('train','validation')}
     check=_read(Path(active.get('implementation_checks') or midgame/'implementation-checks.json'),{})
     checks={k:check.get(k) for k in ('time','total_tests','midgame_decisions_compared','standard_decisions_compared',
                                    'grave_set_order_reconciliations','sampled_feature_positions','course_learning_enabled','fresh_games','fresh_rows')}
@@ -71,7 +77,6 @@ def collect_learning_reports(root,run,current_status=None):
     focus=_read(root/'ai_lab/reporting/focus.json',{})
     epoch=(focus.get('rules_epoch') or {}) if Path(focus.get('run','')).resolve()==run else {}
     historical=bool(reports and epoch.get('start_update',0)>reports[-1]['update'])
-    status=current_status if current_status is not None else _read(run/'status.json',{})
     # The trainer keeps human_learning (the cumulative ledger) after the course is switched off; the recipe history
     # says whether the last change to human_share turned it off (2026-11-15: --human-share 0 at the rules migration).
     paused_at=None
@@ -82,7 +87,7 @@ def collect_learning_reports(root,run,current_status=None):
                 active={k:active.get(k) for k in ('learning_enabled','share','pilot_share','readiness','scope','main_share','pause_reason','report')},experiment=experiment,
                 pool=pool,checks=checks,rehearsal=rehearsal,warnings=sorted(set(warnings)),
                 main_course=status.get('human_learning'),course_paused_at=paused_at,rules_version=(status.get('rules') or {}).get('version'),
-                last_validation=status.get('last_validation'))
+                last_validation=status.get('last_validation'),human_opponent=(status.get('recipe') or {}).get('human_opponent'))
 
 
 def _group(report,ids):
@@ -157,8 +162,9 @@ def render_learning_reports(data,escape,continuous_only=False):
         batch=main.get('last_batch') or {}
         out+=[f'<tr><td>實際進入主訓練 PPO</td><td>{main.get("actual_midgame_games",0)} 局、{main.get("actual_midgame_rows",0):,} 筆新決策；'
               f'最近第 {batch.get("update","—")} 次更新使用 {batch.get("games",0)} 局／{batch.get("rows",0)} 筆。</td></tr>',
-              '<tr><td>學習方式</td><td>只取通過重播的盤面；未見手牌與典籍重新抽樣，其後操作由當前模型自行選擇，對手為凍結 C++ 地獄。'
-              '人類舊動作不放進 PPO、不強制模仿，課程局另外統計，不計正式勝率或讓血晉級。</td></tr>']
+              '<tr><td>學習方式</td><td>只取通過重播的盤面；未見手牌與典籍重新抽樣，其後'
+              +('雙方都由當前模型接手。' if data.get('human_opponent')=='self' else '操作由當前模型自行選擇，對手為凍結 C++ 地獄。')
+              +'人類舊動作不放進 PPO、不強制模仿，課程局另外統計，不計正式勝率或讓血晉級。</td></tr>']
         if main.get('dataset_start_update'):
             out+=[f'<tr><td>本批新牌譜的實際學習</td><td>第 {main["dataset_start_update"]:,} 次更新後更換資料；'
                 f'新增 {main.get("actual_midgame_games",0)-main.get("dataset_initial_games",0)} 局、'
@@ -188,7 +194,7 @@ def render_learning_reports(data,escape,continuous_only=False):
             out+=[f'<tr><td>輪迴排列</td><td>{checks["grave_set_order_reconciliations"]} 次在確認卡片內容與區域完全相同後對齊集合迭代順序，沒有略過對局。</td></tr>']
     if pool.get('positions'):
         counts=pool.get('counts') or {};sources=pool.get('source_counts') or {}
-        out+=[f'<tr><td>來源隔離的課程資料</td><td>共 {pool["positions"]} 個起點；訓練 {sources.get("train",0)} 局／{counts.get("train",0)} 起點，'
+        out+=[f'<tr><td>來源隔離的課程資料</td><td>{e(pool.get("name") or "")} 共 {pool["positions"]} 個起點；訓練 {sources.get("train",0)} 局／{counts.get("train",0)} 起點，'
               f'保留測試 {sources.get("validation",0)} 局／{counts.get("validation",0)} 起點；排除概念測驗來源。</td></tr>',
               f'<tr><td>暗牌抽樣</td><td>{e(pool.get("sampling_protocol") or "—")}；保留可見資訊，重新抽樣未見手牌與典籍，檢查實體牌守恆及虛擬素材。</td></tr>']
     if rehearsal.get('games') and not main:

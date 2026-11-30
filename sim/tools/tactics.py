@@ -23,7 +23,11 @@ B (defence and across turns): the search again, but a kill inside the horizon sc
   tactics.py replay  --out DIR                      the finished full-game deals again, turn by turn, plus the model
                                                     playing each searched turn instead from the same board
   tactics.py play    --out DIR --seeds A-B --agents kill,kill    real games with turn records (first agent = the deal's
-                                                    focus seat, seed % 2; agents: model, kill, tactic, search)
+                                                    focus seat, seed % 2; agents: model, kill, tactic, search, learn)
+      agent `learn` (2026-11-29, the main run's two-model opponent; user: 「加入雙模型對手」): the seat samples from the
+      network's policy and keeps its decisions the way the trainer's C++ Runner records a learning seat (state, options,
+      choice, logp, value, potential, version, decision steps, memory before the decision) -> OUT/learn/<seed>.npz, read
+      by ygo_trainer.py --duo-feed.  It plays the true deal (no resampled opening).  tools/duo_feed.py runs these games.
   tactics.py fit     --data DIR[,DIR..] --out FILE  A's heads, cross-validated by deal, against the critic's own value
   tactics.py leaf    --data DIR[,DIR..] --out FILE  the win chance B builds from those heads at a turn end, against who won
                                                     (on deals the heads were not fitted on; adds to FILE's .json report)
@@ -173,7 +177,12 @@ def real_game(cfg, seed, agents, record=None, counter=False):
     G = ks.G;np = G['np'];focus = seed % 2;t0 = time.time()
     env0 = G['xz'].DuelEnv(seed, cfg['hp'], focus, 4000, 2000);env0.use_virtual_reveal_time();env0.observation()
     position = dict(env0.position(), actor=focus, id=f'opening-{seed}', stage=-1)
-    env = ks.world_env(G['sample_position'](position, seed), seed, focus)
+    learning = [agents[s] == 'learn' for s in (0, 1)]
+    if any(learning):
+        # training games (--duo-feed): the true deal, as the trainer's own games -- no opening resampled from the focus view
+        if not cfg.get('learn_rows'):raise ValueError('a learn seat needs learn_rows')
+        env = env0;env.clear_trace();lrng = np.random.default_rng(seed * 7919 + 17);learned = {0: [], 1: []}
+    else:env = ks.world_env(G['sample_position'](position, seed), seed, focus)
     mem = [ks.zeros(), ks.zeros()];t = [ks.start(env, 0), ks.start(env, 1)];turns = Turns(env)
     ctx = {};state = {0: {}, 1: {}};decisions = {0: [], 1: []};spent = [0., 0.];timed_out = [False, False]
     searching = [agents[s] in SEARCHERS + ('recorded',) for s in (0, 1)]
@@ -193,7 +202,17 @@ def real_game(cfg, seed, agents, record=None, counter=False):
         p = answer[0];top = int(p.argmax());kind = agents[a];info = None;cur = turns.cur
         if counter and searching[a] and a == cur['mover'] and cur['first'] is None:
             cur['model_instead'] = yield from model_turn(env.clone(), mem)
-        if env.n_options == 1:choice = 0
+        lrow = None
+        if kind == 'learn':
+            # sampled from the policy (the C++ Runner's learner: Gumbel-max over the same probabilities), every decision kept --
+            # one-option ones too, as the Runner records them -- with what the trainer needs to replay it (Runner::act's Row)
+            q = np.asarray(p, dtype=np.float64).reshape(-1);q = q / q.sum()
+            choice = 0 if env.n_options == 1 else int(lrng.choice(len(q), p=q))
+            st, acts = env.features()[:2]
+            lrow = dict(state=np.asarray(st, dtype=np.float32), actions=np.asarray(acts, dtype=np.float32), n=int(env.n_options), choice=choice,
+                        logp=float(np.log(max(float(p[choice]), 1e-30))), value=float(answer[2]), potential=float(env.potential(a, cfg['learn_shaping'])),
+                        version=int(env.version), memory=G['torch'].cat(mem[a], -1).half().cpu().numpy()[0])
+        elif env.n_options == 1:choice = 0
         elif kind == 'recorded' and searching[a]:
             if used >= len(queue):searching[a] = False;choice = top  # the recorded search had timed out: the model played on
             else:
@@ -206,6 +225,11 @@ def real_game(cfg, seed, agents, record=None, counter=False):
                 # the finisher looks for a kill in its own turns only: in the first games the probes in the other seat's
                 # turn took half of the time and led to 3 full searches in 87 (2026-11-19)
                 choice = top
+            elif kind == 'tactic' and cfg.get('tactic_own_only') and env.turn != a and env.phase == 'root':
+                # --tactic-own-only (2026-11-26, a lighter two-stage opponent for the main run; user: 「先做第1步」): no search at a
+                # main decision in the other seat's turn.  In the teacher's rounds r0009-r0011 those took 37-55% of the search
+                # time for 6-13% of its changes.  Same bookkeeping as the A gate below: the follow-ups are the model's too.
+                choice = top;state[a]['skip'] = True;state[a]['root'] = None
             else:
                 c, acfg = ctx[a];c.base = max(1, t[a][1]);c.horizon = t[a][1] + max(acfg['horizon_turns'], 1 if env.turn != a else 0)
                 t1 = time.time();salt = seed * 100000 + len(decisions[a]) * 7 + a * 3;chance = None;limit = 0.
@@ -227,13 +251,22 @@ def real_game(cfg, seed, agents, record=None, counter=False):
                 else:
                     choice, info = yield from mc.decide(c, acfg, 'nopeek', env, t[a], mem[a], None, p, state[a], position, salt)
                     if chance is not None:info['a_gate'] = round(chance, 5)
+                pick = int(choice)
+                if cfg.get('label_only'):
+                    # --label-only (2026-11-25, the teacher of the main run; user: 「讓搜尋在主訓練裡持續當老師」): the search only
+                    # labels the decision -- its move is kept as `pick` -- and the model's own move is played, so the labelled
+                    # boards are the ones the main model reaches by itself and nothing is forced on the game.  The follow-ups
+                    # stay the model's (even_only marks them skipped).
+                    choice = top;info['label_only'] = True;info['pick_changed'] = pick != top
                 if cfg.get('record_rows'):
                     # every decision of the seat with a choice: the searched main ones carry every option's lead (root 1), the
-                    # others (targets, follow-ups) are kept so the trained network is held to the model's own policy there
+                    # others (targets, follow-ups) are kept so the trained network is held to the model's own policy there.
+                    # pick: the search's move (= choice unless --label-only); prob: the network's probabilities of the options.
                     st, acts = env.features()[:2];leads = (info.get('even') or {}).get('leads');root = int(leads is not None and env.phase == 'root')
-                    rows.append(dict(seat=a, k=moves, turn=t[a][1], own=int(env.turn == a), top=top, choice=int(choice), value=float(answer[2]), root=root,
+                    rows.append(dict(seat=a, k=moves, turn=t[a][1], own=int(env.turn == a), top=top, choice=int(choice), pick=pick, value=float(answer[2]), root=root,
                                      st=np.asarray(st, dtype=np.float16), mh=mem[a][0].float().cpu().numpy()[0].astype(np.float16),
                                      mc=mem[a][1].float().cpu().numpy()[0].astype(np.float16), acts=np.asarray(acts, dtype=np.float16),
+                                     prob=np.asarray(p, dtype=np.float32).reshape(-1),
                                      leads=np.array([np.nan if x is None else x for x in leads] if root else [np.nan] * env.n_options, dtype=np.float32),
                                      lw=np.array((info['even'].get('lead_worlds') if root else None) or [0] * env.n_options, dtype=np.int16)))
                 info['seconds'] = round(time.time() - t1, 2);info['turn'] = t[a][1];info['own'] = bool(env.turn == a);spent[a] += info['seconds']
@@ -259,9 +292,12 @@ def real_game(cfg, seed, agents, record=None, counter=False):
             # one step of looking ahead with a state evaluator (after_state.py, 2026-11-22): see step_decide
             choice, info = yield from step_decide(cfg, env, a, mem, answer, position, seed, moves)
             info['turn'] = t[a][1];info['own'] = bool(env.turn == a);spent[a] += info['seconds'];decisions[a].append(info)
-        else:choice = top
+        elif kind != 'learn':choice = top
         turns.see(env, a, answer, choice, kind, searching[a], info)
+        if lrow is not None:env.clear_trace()  # the trace then holds this step only (Runner::act's decision_steps)
         env.advance(choice);mem[a] = answer[1];t = [ks.sync(env, s, t[s]) for s in (0, 1)];turns.after(env);moves += 1
+        if lrow is not None:
+            lrow['steps'] = int(any(c.get('actor') == a and c.get('type') in ('action', 'pass') for c in env.trace));learned[a].append(lrow)
     w = env.winner
     out = dict(protocol=PROTOCOL, seed=seed, focus=focus, agents=list(agents), status=status, problem=problem, winner=w,
                won=w == focus if w is not None else None, final_hp=list(env.hp), turns=turns.rows, decisions={str(s): decisions[s] for s in (0, 1)},
@@ -269,11 +305,32 @@ def real_game(cfg, seed, agents, record=None, counter=False):
     if cfg.get('record_rows') and status == 'done' and rows:
         # one file a finished game (a stopped game keeps none): the decisions in order, their option rows end to end
         d = Path(cfg['out']) / 'rows';d.mkdir(parents=True, exist_ok=True);tmp = d / f'{seed}.tmp.npz'
-        np.savez_compressed(tmp, **{k: np.array([r[k] for r in rows]) for k in ('seat', 'k', 'turn', 'own', 'top', 'choice', 'value', 'root')},
+        np.savez_compressed(tmp, **{k: np.array([r[k] for r in rows]) for k in ('seat', 'k', 'turn', 'own', 'top', 'choice', 'pick', 'value', 'root')},
                             n=np.array([len(r['leads']) for r in rows]), st=np.stack([r['st'] for r in rows]), mh=np.stack([r['mh'] for r in rows]),
                             mc=np.stack([r['mc'] for r in rows]), acts=np.concatenate([r['acts'] for r in rows]), leads=np.concatenate([r['leads'] for r in rows]),
-                            lw=np.concatenate([r['lw'] for r in rows]), winner=np.array(-1 if w is None else w), focus=np.array(focus), seed=np.array(seed))
+                            lw=np.concatenate([r['lw'] for r in rows]), prob=np.concatenate([r['prob'] for r in rows]),
+                            winner=np.array(-1 if w is None else w), focus=np.array(focus), seed=np.array(seed),
+                            label_only=np.array(bool(cfg.get('label_only'))), hp=np.array(int(cfg['hp'])))
         tmp.replace(d / f'{seed}.npz');out['rows'] = len(rows)
+    if any(learning) and status == 'done' and w is not None:
+        # a cut-off game (no winner) keeps none: the trainer would need the end position's encoding to bootstrap it
+        d = Path(cfg['out']) / 'learn';d.mkdir(parents=True, exist_ok=True)
+        for s in (0, 1):
+            rs = learned[s]
+            if not learning[s] or not rs:continue
+            tmp = d / f'{seed}-{s}.tmp.npz'
+            np.savez_compressed(tmp, states=np.stack([r['state'] for r in rs]), actions=np.concatenate([r['actions'] for r in rs]),
+                                counts=np.array([r['n'] for r in rs], dtype=np.int32), choices=np.array([r['choice'] for r in rs], dtype=np.int32),
+                                logps=np.array([r['logp'] for r in rs], dtype=np.float32), values=np.array([r['value'] for r in rs], dtype=np.float32),
+                                potentials=np.array([r['potential'] for r in rs], dtype=np.float64), versions=np.array([r['version'] for r in rs], dtype=np.int64),
+                                decision_steps=np.array([r['steps'] for r in rs], dtype=np.int32), memories=np.stack([r['memory'] for r in rs]),
+                                seat=np.array(s), winner=np.array(2 if w == 'draw' else int(w)), seed=np.array(seed), final_version=np.array(int(env.version)),
+                                hp=np.array([int(cfg['hp']) if s == focus else 10, int(cfg['hp']) if s != focus else 10]), final_hp=np.array(list(env.hp)),
+                                update=np.array(int(G.get('update') or 0)), opponent=np.array(agents[1 - s]), shaping=np.array(float(cfg['learn_shaping'])),
+                                opponent_searched=np.array(len(decisions[1 - s])), opponent_changed=np.array(sum(bool(x.get('changed')) for x in decisions[1 - s])),
+                                seconds=np.array(round(time.time() - t0, 1)))
+            tmp.replace(d / f'{seed}-{s}.npz')
+        out['learn_rows'] = {str(s): len(learned[s]) for s in (0, 1) if learning[s]}
     if record is not None:
         out['replay_ok'] = bool(problem is None and status == 'done' and used == len(queue) and w == record.get('winner')
                                 and list(env.hp) == list(record.get('final_hp') or []))
@@ -323,6 +380,7 @@ def base_config(args, out):
     cfg = {k: full[k] for k in keep}
     if args.checkpoint:cfg.update(checkpoint=str(Path(args.checkpoint).resolve()), checkpoint_sha256=ks.sha256(args.checkpoint))
     if args.opponent_checkpoint:cfg.update(opponent_checkpoint=str(Path(args.opponent_checkpoint).resolve()), opponent_checkpoint_sha256=ks.sha256(args.opponent_checkpoint))
+    if getattr(args, 'build', None):cfg['build'] = str(Path(args.build).resolve())  # e.g. the main run's engine (duo_feed: build_dj1125)
     cfg.update(protocol=PROTOCOL, created=time.strftime('%Y-%m-%d %H:%M:%S'), device=args.device, gpu_workers=args.gpu_workers,
                workers=args.workers, evening_workers=args.evening_workers, evening_first_cpu=args.evening_first_cpu, out=str(out),
                probe_sims=args.probe_sims, kill_rate=args.kill_rate,
@@ -384,7 +442,7 @@ def run_pool(cfg, specs, label, task=None, line=None):
 
 def play(args):
     out = Path(args.out);out.mkdir(parents=True, exist_ok=True);path = out / 'config.json';agents = args.agents.split(',')
-    if len(agents) != 2 or any(a not in SEARCHERS + ('model', 'strat', 'copy', 'step') for a in agents):raise SystemExit('--agents FOCUS,OTHER from model, kill, tactic, search, strat, copy, step')
+    if len(agents) != 2 or any(a not in SEARCHERS + ('model', 'strat', 'copy', 'step', 'learn') for a in agents):raise SystemExit('--agents FOCUS,OTHER from model, kill, tactic, search, strat, copy, step, learn')
     if 'step' in agents and not path.exists() and not args.tactic_model:raise SystemExit('step needs --tactic-model (the strategy value a turn end is scored with)')
     if 'strat' in agents and not path.exists() and not args.strat_model:raise SystemExit('strat needs --strat-model')
     if 'copy' in agents and not path.exists() and not args.copy_model:raise SystemExit('copy needs --copy-model')
@@ -402,6 +460,8 @@ def play(args):
         if args.step_depth:cfg['step_depth'] = int(args.step_depth)
         if args.step_shadow:cfg['step_shadow'] = float(args.step_shadow)
         if args.even_skip:cfg['even_skip'] = [x for x in args.even_skip.split(',') if x]
+        if args.tactic_own_only:cfg['tactic_own_only'] = True
+        if args.worlds:cfg['worlds'] = int(args.worlds)
         if args.line_opponent:cfg['line_opponent'] = True
         if args.shadow_opponent:cfg['shadow_opponent'] = True
         if args.step_skip:cfg['step_skip'] = [x for x in args.step_skip.split(',') if x]
@@ -410,6 +470,13 @@ def play(args):
         if args.record_rows:
             if 'tactic' not in agents:raise SystemExit('--record-rows keeps the decisions of tactic seats')
             cfg['record_rows'] = True
+        if args.label_only:
+            if not args.record_rows:raise SystemExit('--label-only only makes sense with --record-rows')
+            cfg['label_only'] = True
+        if args.hp:cfg['hp'] = int(args.hp)  # the focus seat's starting HP (the main run's current stage); default the full-game run's
+        if 'learn' in agents:
+            # the trainer's shaping weight (ygo_trainer --shaping): the rows' potentials must be the ones its own games carry
+            cfg.update(learn_rows=True, learn_shaping=float(args.learn_shaping), trains_nothing=False)
         path.write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding='utf-8')
     done = {r['seed'] for r in ks.read_jsonl(out / 'games.jsonl')}
     specs = [dict(key=f'seed {s}', seeds=[s], agents=agents) for s in cfg['seeds'] if s not in done]
@@ -1324,6 +1391,8 @@ def main():
     ap.add_argument('--kill-gate', type=float, default=.002, help='kill (with --tactic-model): no search when A gives a kill inside the horizon less than this')
     ap.add_argument('--tactic-gate', type=float, default=.01, help='tactic: no search when A sees no kill, no next-turn win and no death above this (0: always search)')
     ap.add_argument('--kill-other-turn', action='store_true', help='kill: also search at decisions in the other seat\'s turn (slow, rarely matters)')
+    ap.add_argument('--tactic-own-only', action='store_true', help='play, tactic: search only at decisions in its own turns (2026-11-26, a lighter opponent)')
+    ap.add_argument('--worlds', type=int, default=0, help='play: resampled worlds per searched decision (default: the full-game run\'s, 8)')
     ap.add_argument('--gap', type=float, default=.03, help='tactic: how much better (in P(win)) the search\'s move must look than the model\'s to replace it')
     ap.add_argument('--tactic-gamma', type=float, default=.98, help='tactic: a kill k own turns from the decision scores this ^ k')
     ap.add_argument('--root-even', action='store_true', help='tactic: when the search keeps the model\'s move, also compare every option with it over the '
@@ -1333,6 +1402,11 @@ def main():
     ap.add_argument('--even-only', action='store_true', help='tactic: no tree search, the paired comparison of --root-even alone decides (one turn of looking ahead)')
     ap.add_argument('--record-rows', action='store_true', help='play, tactic seats (self-play, 2026-11-23): at every searched main decision keep what the network read, '
                     'every option\'s lead and the move played, one rows/<seed>.npz per finished game (selfplay_fit.py learns from them)')
+    ap.add_argument('--label-only', action='store_true', help='play --record-rows (2026-11-25, the teacher of the main run): the tactic seats search and keep their '
+                    'move as `pick`, but the model\'s own move is played')
+    ap.add_argument('--hp', type=int, default=0, help='play: the focus seat\'s starting HP (default: the full-game run\'s)')
+    ap.add_argument('--build', default=None, help='play: the C++ engine build (default: the full-game run\'s, build_search1117); it needs DuelEnv.clone/advance/features')
+    ap.add_argument('--learn-shaping', type=float, default=.05, help='play, learn seats: the shaping weight of the rows\' potentials (the trainer\'s --shaping)')
     ap.add_argument('--use', default=None, help='strategy: write this head (e.g. value/0) instead of the one with the best gain')
     ap.add_argument('--even-worlds', type=int, default=16, help='tactic --root-even: more worlds for the leading option and the model\'s move before a change')
     ap.add_argument('--even-z', type=float, default=2., help='tactic --root-even: the lead must also be this many standard errors over the worlds')

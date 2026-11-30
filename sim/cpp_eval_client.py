@@ -15,6 +15,10 @@ from rl_duel.guardian import read,write
 
 PROTOCOL='cpp-wall4-cuda-v1'
 LEGACY_PROTOCOL='python-wall4-cpu-v1'
+# 2026-11-27 (user: 「我想把正式驗證跟固定量尺的對手換成當前地獄」): the opponent is the shipped Hell network (a checkpoint,
+# argmax on the GPU, every choice checked on the CPU, as the learner), HP 10, standard openings. No search clock.
+NEURAL_PROTOCOL='cpp-hellnet-cuda-v1'
+PROTOCOLS=(PROTOCOL,NEURAL_PROTOCOL)
 
 
 def validate_result(record,expected,protocol=PROTOCOL):
@@ -25,12 +29,17 @@ def validate_result(record,expected,protocol=PROTOCOL):
             record.get('baseline_budget')==4 and record.get('reaction_budget')==1.6 and
             record.get('baseline_clock')=='wall' and record.get('start_kind')=='standard_opening')
         if not qualifiers or record.get('error') or record.get('unfinished'):raise RuntimeError('Non-formal/incomplete result rejected')
+    elif protocol==NEURAL_PROTOCOL:
+        qualifiers=(record.get('evaluation_protocol')==NEURAL_PROTOCOL and record.get('engine')=='cpp' and
+            record.get('inference_device')=='cuda' and record.get('formal_budget') is True and
+            bool(record.get('opponent_sha256')) and record.get('start_kind')=='standard_opening')
+        if not qualifiers or record.get('error') or record.get('unfinished'):raise RuntimeError('Non-formal/incomplete result rejected')
 
 
 def restore_results(source,destination,job):
     """Carry every committed outcome, including losses, without re-sampling it."""
     source=Path(source);old=read(source/'job.json')
-    if any(old[k]!=job[k] for k in ('protocol','cases','checkpoint_sha256','rules_dir','build','clock','budget','device','verify_cpu')):
+    if any(old.get(k)!=job.get(k) for k in ('protocol','cases','checkpoint_sha256','rules_dir','build','clock','budget','device','verify_cpu','opponent_sha256')):
         raise RuntimeError('Recovery job differs from the interrupted evaluation')
     carried={}
     for path in sorted(source.glob('result-*.json')):
@@ -45,8 +54,12 @@ def restore_results(source,destination,job):
 
 
 class CppEvaluationClient:
-    def __init__(self,run,threads=3,concurrent=12,memory_fraction=.12):
+    def __init__(self,run,threads=3,concurrent=12,memory_fraction=.12,opponent=None):
+        """opponent (2026-11-27): a Hell network checkpoint -> NEURAL_PROTOCOL; None -> the frozen old Hell, PROTOCOL."""
         self.run=Path(run);self.threads=threads;self.concurrent=concurrent;self.fraction=memory_fraction
+        self.opponent=str(Path(opponent).resolve()) if opponent else None
+        self.opponent_sha256=hashlib.sha256(Path(opponent).read_bytes()).hexdigest() if opponent else None
+        self.protocol=NEURAL_PROTOCOL if opponent else PROTOCOL
         self.process=None;self.folder=None;self.seen=set();self.label=None
 
     def submit(self,label,cases,metadata,resume_from=None):
@@ -57,10 +70,12 @@ class CppEvaluationClient:
         if not re.fullmatch('[a-z0-9-]+',label):raise ValueError('Invalid evaluation label')
         self.label=label;self.seen=set()
         self.folder=self.run/'cpp_evaluations'/label/str(time.time_ns());self.folder.mkdir(parents=True)
-        job=dict(protocol=PROTOCOL,cases=cases,metadata=metadata,threads=self.threads,concurrent=self.concurrent,
-            gpu_memory_fraction=self.fraction,clock='wall',budget=4.,device='cuda',verify_cpu=True,
+        job=dict(protocol=self.protocol,cases=cases,metadata=metadata,threads=self.threads,concurrent=self.concurrent,
+            gpu_memory_fraction=self.fraction,clock='wall' if self.opponent is None else 'none',budget=4. if self.opponent is None else 0.,
+            device='cuda',verify_cpu=True,
             rules_dir=os.environ['XUANZHAN_RULES_DIR'],build=os.environ['XZ_ENGINE_BUILD'],
             stop_files=[str(self.run/name) for name in ('pause.request','stop.request')])
+        if self.opponent is not None:job.update(opponent=self.opponent,opponent_sha256=self.opponent_sha256,opponent_hp=10)
         job['checkpoint_sha256']=hashlib.sha256(Path(cases[0]['checkpoint']).read_bytes()).hexdigest()
         if resume_from:
             job['carried_results']=restore_results(resume_from,self.folder,job)

@@ -131,14 +131,16 @@ class TrainingReport(unittest.TestCase):
             metrics=dict(advice_loss=0.,encourage_weight=.02),guided=dict(cpp=dict(advised_rows=40,chose_avoided=3)))
         (self.run/'metrics.jsonl').write_text(json.dumps(row)+'\n',encoding='utf-8')
         text=refresh(self.root).read_text(encoding='utf-8')
-        self.assertIn('自己 2、過去的自己 3、舊地獄 9、中盤 6',text)
-        self.assertIn('<strong>20</strong>',text)
+        # 2026-11-30 report reorganization: the per-opponent cumulative line and the 舊地獄 cumulative column were removed
+        # (the opponent table shows the recent mix); the total still reconciles 2+3+4+5+6 = 20 games.
+        self.assertIn('累計 8,710 次更新、20 局',text)
         self.assertIn('本批未執行糾正項（有效權重 0）',text)
         self.assertNotIn('有 — 的機率強制模型去做',text)
         self.assertIn('不建議的下法',text);self.assertIn('不是規則違規率',text)
         self.assertNotIn('的累計戰績',text)  # removed 2026-11-12 (user); the recent-updates table keeps its running columns
-        self.assertIn('舊地獄局（累計）',text)
-        self.assertIn('最近至少 100 局，按完整批次納入',text)
+        self.assertNotIn('舊地獄局（累計）',text)
+        self.assertIn('<th>地獄局</th>',text);self.assertIn('<th>雙模型局</th>',text)
+        self.assertIn('勝率只算敵人 10 血的局',text)
         self.assertIn('<summary>歷史事件紀錄',text)
         self.assertNotIn('輸局檢討',text)
 

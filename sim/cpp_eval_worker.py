@@ -2,6 +2,10 @@
 
 Every GPU choice is checked against the exact single-position CPU evaluator.
 The CPU wins numerical ties/disagreements. No PPO RNG or weights are touched.
+
+2026-11-27 (user: 「我想把正式驗證跟固定量尺的對手換成當前地獄」): protocol cpp-hellnet-cuda-v1 plays the shipped Hell network
+(job['opponent'], argmax, checked on the CPU like the learner; HP 10) instead of the frozen old Hell; no search clock.
+Greedy.finish now drops only the finished game's own memory (it used to wipe the sibling game's learner memory too).
 """
 import argparse
 import copy
@@ -35,10 +39,13 @@ class Greedy:
         # independent recomputation. finish() drops a game's memories.
         self.memory=getattr(self.model,'memory',0) or 0;self.gpu_memory={};self.cpu_memory={}
 
-    def finish(self,games):
+    def finish(self,games,opponent=False):
+        """Drop the finished games' memories: only this network's own seat of each game (the learner's seat, or the other
+        one for the opponent network).  2026-11-27 fix: it used to drop both seats' keys of the seed, which also wiped the
+        learner memory of the sibling game (same seed, other seat) when that game was still running."""
         for game in games:
-            seed=int(game['result']['seed'])
-            for actor in (0,1):self.gpu_memory.pop((seed,actor),None);self.cpu_memory.pop((seed,actor),None)
+            seed=int(game['result']['seed']);seat=int(game['result']['learner_seat']);actor=1-seat if opponent else seat
+            self.gpu_memory.pop((seed,actor),None);self.cpu_memory.pop((seed,actor),None)
         return games
 
     def choices(self,batch):
@@ -80,6 +87,23 @@ class Greedy:
                 choices.append(choice);offset+=count
         self.cpu_seconds+=time.perf_counter()-started;self.decisions+=size
         return choices,[0.]*size,values.tolist()
+
+
+def versus_choices(batch,learner,opponent):
+    """Runner.act arguments for versus games: network 0 (the learner's seat) by `learner`, network 1 by `opponent`,
+    each with its own memories (Greedy keys them by (seed, actor))."""
+    import numpy as np
+    counts=batch['counts'];n=len(counts)
+    if not n:return [],[],[]
+    starts=np.concatenate(([0],np.cumsum(counts)));choices=[0]*n;values=[0.]*n
+    for network,model in ((0,learner),(1,opponent)):
+        idx=np.flatnonzero(batch['networks']==network)
+        if not len(idx):continue
+        part=dict(counts=counts[idx],states=batch['states'][idx],seeds=batch['seeds'][idx],actors=batch['actors'][idx],
+                  actions=np.concatenate([batch['actions'][starts[k]:starts[k+1]] for k in idx]))
+        c,_,v=model.choices(part)
+        for j,k in enumerate(idx):choices[k]=int(c[j]);values[k]=float(v[j])
+    return choices,[0.]*n,values
 
 
 def analyze_trace(game,case):
@@ -159,21 +183,33 @@ def run(path):
         torch.cuda.set_per_process_memory_fraction(job.get('gpu_memory_fraction',.12))
         torch.backends.cuda.matmul.allow_tf32=False;torch.backends.cudnn.allow_tf32=False
     diagnostic=bool(job.get('diagnostic'))
+    from cpp_eval_client import PROTOCOL,NEURAL_PROTOCOL
+    neural=job['protocol']==NEURAL_PROTOCOL
+    if job['protocol'] not in (PROTOCOL,NEURAL_PROTOCOL):raise ValueError('Unknown evaluation protocol '+str(job['protocol']))
     if not diagnostic:
-        if job['clock']!='wall' or job['budget']!=4 or job['device']!='cuda' or not job.get('verify_cpu'):raise ValueError('Formal protocol requires wall4/CUDA/CPU verification')
+        if neural:
+            if job['device']!='cuda' or not job.get('verify_cpu') or not job.get('opponent') or job.get('opponent_hp')!=10:raise ValueError('Formal Hell-network protocol requires CUDA/CPU verification, an opponent and HP 10')
+        elif job['clock']!='wall' or job['budget']!=4 or job['device']!='cuda' or not job.get('verify_cpu'):raise ValueError('Formal protocol requires wall4/CUDA/CPU verification')
         cpu.raise_priority()
-    cases=job['cases']
+    cases=job['cases'];mode='hellnet' if neural else 'baseline'
     if not cases or len({(c['seed'],c['seat']) for c in cases})!=len(cases):raise ValueError('Empty or duplicate evaluation cases')
     for c in cases:
-        if not c.get('evaluation') or c.get('human_position') or c['mode']!='baseline':raise ValueError('Only standard-opening evaluation cases allowed')
+        if not c.get('evaluation') or c.get('human_position') or c['mode']!=mode:raise ValueError('Only standard-opening evaluation cases allowed')
         if c['checkpoint']!=cases[0]['checkpoint']:raise ValueError('Every case must use the frozen evaluation checkpoint')
-    baseline=PROTO/'baselines/hell_v1_9_1';frozen=read(baseline/'policy-manifest.json')['frozen_hashes']
-    if any(sha(baseline/n)!=h for n,h in frozen.items()):raise RuntimeError('Frozen baseline files changed')
     if job.get('checkpoint_sha256') and sha(cases[0]['checkpoint'])!=job['checkpoint_sha256']:raise RuntimeError('Evaluation checkpoint changed')
     model=Greedy(cases[0]['checkpoint'],job['device'],job.get('verify_cpu',True))
     if model.payload['engine_hashes']!={k:v for k,v in xz_engine.RULES_HASHES.items()}:raise RuntimeError('Model and C++ rules differ')
     runner=xz_engine.Runner(job['threads']);runner.record_rows=False;runner.record_trace=True;runner.advice=True
-    runner.set_hell(read(baseline/'knowledge.json'),job['budget'],job.get('step',.00089),job['clock'])
+    if neural:
+        frozen={'opponent':job['opponent_sha256']}
+        if sha(job['opponent'])!=job['opponent_sha256']:raise RuntimeError('Opponent checkpoint changed')
+        opponent=Greedy(job['opponent'],job['device'],job.get('verify_cpu',True))
+        if opponent.payload['engine_hashes']!={k:v for k,v in xz_engine.RULES_HASHES.items()}:raise RuntimeError('Opponent and C++ rules differ')
+    else:
+        baseline=PROTO/'baselines/hell_v1_9_1';frozen=read(baseline/'policy-manifest.json')['frozen_hashes']
+        if any(sha(baseline/n)!=h for n,h in frozen.items()):raise RuntimeError('Frozen baseline files changed')
+        runner.set_hell(read(baseline/'knowledge.json'),job['budget'],job.get('step',.00089),job['clock'])
+        opponent=None
     if job.get('virtual_reveal'):
         runner.virtual_reveal=True
     carried=job.get('carried_results',{})
@@ -193,23 +229,36 @@ def run(path):
         part=todo[:count];del todo[:count]
         if not part:return
         for index,c in part:launched[(c['seed'],c['seat'])]=index
-        runner.start([c['seed'] for _,c in part],[c['hp'] for _,c in part],[c['seat'] for _,c in part],
-            [False]*len(part),0.,4000,[True]*len(part),[10]*len(part))
+        if neural:  # a versus game: network 1 (the other seat) is the Hell network
+            runner.start([c['seed'] for _,c in part],[c['hp'] for _,c in part],[c['seat'] for _,c in part],
+                [True]*len(part),0.,4000,[],[job['opponent_hp']]*len(part))
+        else:
+            runner.start([c['seed'] for _,c in part],[c['hp'] for _,c in part],[c['seat'] for _,c in part],
+                [False]*len(part),0.,4000,[True]*len(part),[10]*len(part))
     write(folder/'state.json',dict(status='running',pid=os.getpid(),done=done,total=len(cases),carried=len(carried),started=time.time(),protocol=job['protocol']))
     try:
         launch(min(job['concurrent'],len(todo)))
         while True:
-            for game in model.finish(runner.collect()):
+            finished=model.finish(runner.collect())
+            if opponent is not None:opponent.finish(finished,opponent=True)
+            for game in finished:
                 result=game['result'];index=launched.pop((result['seed'],result['learner_seat']));case=cases[index]
                 if stopped():write(folder/'state.json',dict(status='cancelled',done=done,total=len(cases)));return
                 if game['failure'] or result.get('error') or result.get('unfinished'):
                     write(folder/f'failure-{index}.json',{k:game.get(k) for k in ('result','failure','trace','final_state','failure_observation')})
                     raise RuntimeError('Incomplete/errored C++ evaluation game '+str(result['seed'])+': '+str(game['failure'] or result.get('error')))
-                result.update(mode='baseline',model_hash=model.payload['weight_hash'],inference_device=job['device'],engine='cpp',
-                    start_kind='standard_opening',baseline_adapter_version=BASELINE_ADAPTER_VERSION,
-                    evaluation_protocol=job['protocol'],baseline_budget=job['budget'],reaction_budget=job['budget']*.4,
-                    baseline_clock=job['clock'],formal_budget=not diagnostic,baseline_implementation='cpp-frozen',analysis_protocol=ANALYSIS_PROTOCOL,
-                    hell_seconds=game['hell_seconds'],hell_decisions=game['hell_decisions'])
+                if neural:
+                    result.update(mode='hellnet',model_hash=model.payload['weight_hash'],inference_device=job['device'],engine='cpp',
+                        start_kind='standard_opening',evaluation_protocol=job['protocol'],formal_budget=not diagnostic,
+                        opponent=job['opponent'],opponent_sha256=job['opponent_sha256'],opponent_hash=opponent.payload['weight_hash'],
+                        opponent_update=(opponent.payload.get('progress') or {}).get('updates'),opponent_hp=job['opponent_hp'],
+                        opponent_policy='argmax',analysis_protocol=ANALYSIS_PROTOCOL)
+                else:
+                    result.update(mode='baseline',model_hash=model.payload['weight_hash'],inference_device=job['device'],engine='cpp',
+                        start_kind='standard_opening',baseline_adapter_version=BASELINE_ADAPTER_VERSION,
+                        evaluation_protocol=job['protocol'],baseline_budget=job['budget'],reaction_budget=job['budget']*.4,
+                        baseline_clock=job['clock'],formal_budget=not diagnostic,baseline_implementation='cpp-frozen',analysis_protocol=ANALYSIS_PROTOCOL,
+                        hell_seconds=game['hell_seconds'],hell_decisions=game['hell_decisions'])
                 result['tips']=analyze_record(game,case,folder,index)
                 write(folder/f'private-trace-{index:03d}.json',dict(result=result,commands=game['trace'],decision_audit=game.get('decision_audit',[])))
                 write(folder/f'result-{index:03d}.json',result);done+=1
@@ -218,15 +267,19 @@ def run(path):
             if not runner.active():
                 if not todo:break
                 launch(min(job['concurrent'],len(todo)))
-            runner.act(*model.choices(runner.batch()))
+            if opponent is None:runner.act(*model.choices(runner.batch()))
+            else:runner.act(*versus_choices(runner.batch(),model,opponent))
         if job.get('checkpoint_sha256') and sha(cases[0]['checkpoint'])!=job['checkpoint_sha256']:raise RuntimeError('Evaluation checkpoint changed while running')
+        extra=dict(opponent=job['opponent'],opponent_sha256=job['opponent_sha256'],opponent_hp=job['opponent_hp'],
+                   opponent_decisions=opponent.decisions,opponent_cpu_corrections=opponent.corrections,opponent_max_logit_error=opponent.max_logit_error,
+                   opponent_gpu_inference_seconds=opponent.gpu_seconds,opponent_cpu_verification_seconds=opponent.cpu_seconds) if neural else {}
         write(folder/'state.json',dict(status='complete',done=done,total=len(cases),carried=len(carried),seconds=time.perf_counter()-start,
             timing_scope='current attempt only; carried outcomes exclude their original compute time',
             gpu_decisions=model.decisions,cpu_corrections=model.corrections,max_logit_error=model.max_logit_error,
             gpu_inference_seconds=model.gpu_seconds,cpu_verification_seconds=model.cpu_seconds,
             protocol=job['protocol'],analysis_protocol=ANALYSIS_PROTOCOL,engine='cpp',device=job['device'],frozen_baseline_hashes=frozen,
             cpp_sha256=sha(next(Path(job['build']).glob('xz_engine*.pyd'))),rules_version=xz_engine.RULES_VERSION,
-            rules_hashes=xz_engine.RULES_HASHES,budget=job['budget'],reaction_budget=job['budget']*.4,clock=job['clock']))
+            rules_hashes=xz_engine.RULES_HASHES,budget=job['budget'],reaction_budget=job['budget']*.4,clock=job['clock'],**extra))
     finally:stop.set();watcher.join(timeout=2)
 
 

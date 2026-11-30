@@ -120,7 +120,11 @@ def main():
         res = dict(fixed=paired(G['fixed'], games(args.ref_main)), fresh=paired(G['fresh'], G['fresh-main']))
         if 'fresh-before' in G:res['fresh_before'] = paired(G['fresh'], G['fresh-before'])
         passed = res['fresh']['only_candidate'] > res['fresh']['only_reference'] and res['fresh']['p'] < .05
-        worse = 'fresh_before' in res and res['fresh_before']['only_reference'] > res['fresh_before']['only_candidate'] and res['fresh_before']['p'] < .05
+        # N_k alone on the fresh deals: check-fresh-before, or -- while N_k is still the main model (round 0, or after every version
+        # so far lost) -- check-fresh-main, which is the same network.  (Until 2026-11-24 10:10 only fresh_before was looked at, so
+        # v001 went on to round 1 although it lost to N_0 = the main model 50 to 79, p 0.013.)
+        vs_before = res.get('fresh_before', res['fresh'])
+        worse = vs_before['only_reference'] > vs_before['only_candidate'] and vs_before['p'] < .05
         selfplay = games(play);moves = [d for g in selfplay.values() for s in ('0', '1') for d in (g['decisions'].get(s) or [])]
         row = dict(round=k, version=name, at=time.strftime('%Y-%m-%d %H:%M:%S'), net=str(net), tactic=str(tac), played_with=state['net'], games=len(selfplay),
                    changed_per_game=round(sum(bool(d.get('changed')) for d in moves) / max(1, len(selfplay)), 2),

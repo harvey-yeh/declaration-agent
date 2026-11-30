@@ -20,6 +20,11 @@ know.  Here the loop is the one of AlphaGo Zero, with the search we have:
 Only the layers that do not feed the decision summary are trained (TRAIN below): the summary and the memory stay N_k's,
 so N_{k+1} plays a whole seat alone without its memory drifting -- the copies v003-v007 of strat_tune drifted because
 action_base / roles / card also encode the board's context token.
+2026-11-24: on round 0 the teacher's moves had a median base logit margin of 11.6 below the first choice and the heads
+moved it to ~3 -- 2-3% found, on the fitted deals too, with lr 1e-3 as well.  --layers all trains every layer; such a
+network plays only with the base network carrying the seat's memory (tactics.py --agents copy: the main model plays the
+seat, the new network decides the main decisions), the checkpoint names it (memory_network).  --margin: a hinge that
+keeps the wanted move first (the teacher's where it changed one, else the base's): near ties of the base turned over.
 
 Deals are split by seed: seed % 5 == 0 test (never fitted, never used to choose), == 1 development, the rest fitted.
 Two-stage work only: nothing in the main run is read for writing.
@@ -41,14 +46,16 @@ TRAIN = ('query', 'key', 'value_projection', 'attended', 'action_norm', 'logit',
 FOLDS = 5;TEST_FOLD = 0;DEV_FOLD = 1
 
 
-def load_rows(dirs, note=print):
+def load_rows(dirs, note=print, keep_every=1):
     """Every finished self-play game of the runs: per decision (seed, seat, root, top, choice, z, value), its inputs, and
-    per option (acts, lead, worlds)."""
+    per option (acts, lead, worlds).  keep_every K > 1: only the deals with (seed // 5) % K == 0 (a smaller probe that
+    keeps the seed % 5 folds)."""
     import numpy as np
     parts = [];games = 0;skipped = 0
     for d in dirs:
         for p in sorted((Path(d) / 'rows').glob('*.npz')):
             if p.name.endswith('.tmp.npz'):continue
+            if keep_every > 1 and p.stem.isdigit() and (int(p.stem) // FOLDS) % keep_every:continue
             try:z = dict(np.load(p))
             except Exception:skipped += 1;continue
             w = int(z['winner'])
@@ -60,7 +67,8 @@ def load_rows(dirs, note=print):
     if not parts:raise SystemExit('no self-play rows yet')
     D = {k: np.concatenate([q[k] for q in parts]) for k in parts[0]}
     D['first'] = np.concatenate([[0], np.cumsum(D['n'])[:-1]]);D['fold'] = D['seed'] % FOLDS
-    note(f'{games} games, {len(D["seat"]):,} decisions ({int(D["root"].sum()):,} searched), {len(D["acts"]):,} options; {skipped} files skipped')
+    note(f'{games} games, {len(D["seat"]):,} decisions ({int(D["root"].sum()):,} searched), {len(D["acts"]):,} options; {skipped} files skipped'
+         + (f' (every {keep_every}th group of 5 deals)' if keep_every > 1 else ''))
     return D
 
 
@@ -95,13 +103,17 @@ def fit(args):
     import engine  # noqa: F401  (the run's rules copy, before the live game's)
     from rl_duel.checkpoint import load, state_hash
     out = Path(args.out);out.parent.mkdir(parents=True, exist_ok=True);t0 = time.time();base = Path(args.base or cfg['checkpoint'])
-    D = load_rows(dirs);fold = D['fold']
+    D = load_rows(dirs, note=lambda s: print(s, flush=True), keep_every=args.keep_every);fold = D['fold']
     split = {'test': np.flatnonzero(fold == TEST_FOLD), 'dev': np.flatnonzero(fold == DEV_FOLD), 'train': np.flatnonzero((fold != TEST_FOLD) & (fold != DEV_FOLD))}
     dev = torch.device('cuda' if torch.cuda.is_available() and args.device == 'cuda' else 'cpu');torch.manual_seed(args.seed);rng = np.random.default_rng(args.seed)
     net, payload = load(base, strict_engine=False);net.to(dev);ref, _ = load(base, strict_engine=False);ref.to(dev).eval()
-    for name, p in net.named_parameters():p.requires_grad = name.split('.')[0] in TRAIN
+    for name, p in net.named_parameters():p.requires_grad = args.layers == 'all' or name.split('.')[0] in TRAIN
     trained = [p for p in net.parameters() if p.requires_grad];opti = torch.optim.AdamW(trained, lr=args.lr, weight_decay=0.)
     first = D['first'];cnt = D['n'];top = D['top'];root = D['root'].astype(bool)
+    # --margin: the move to keep first at every decision with more than one option (the teacher's where it changed one,
+    # else the base network's) and its rows
+    want_row = first + np.where(root & (D['choice'] != top), D['choice'], top)
+    multi = (cnt > 1).astype(np.float32);want_flag = np.zeros(len(D['acts']), dtype=bool);want_flag[want_row] = True
     lead = np.where(D['lw'] >= 2, np.clip(np.nan_to_num(D['leads'], nan=0.), -1., 1.), 0.).astype(np.float32)
     changed = root & (D['choice'] != top);changed_row = np.zeros(len(D['acts']), dtype=np.float32)  # the teacher's own changes, and the row of the move it played
     changed_row[(first + D['choice'])[changed]] = 1.
@@ -131,7 +143,15 @@ def fit(args):
             y = (log0.clamp(min=math.log(args.floor)) if args.floor > 0 else log0) + r * tt(lead[rows]) / args.tau
             y = (y - y[top_row]).clamp(-30., 30.);s = torch.zeros(n, device=dev).index_add_(0, own, torch.exp(y));logt = y - torch.log(s[own])
             logt = torch.where(r > 0, logt, log0)
-        return torch.zeros(n, device=dev).index_add_(0, own, torch.exp(logt) * (logt - logq)), logt
+        kl = torch.zeros(n, device=dev).index_add_(0, own, torch.exp(logt) * (logt - logq))
+        if args.change_weight != 1.:kl = kl * (1. + (args.change_weight - 1.) * tt(changed[ds].astype(np.float32)))
+        if args.margin > 0:
+            # hinge: the wanted move's log-probability at least `margin` above every other option's (the agent plays the
+            # first choice; the KL alone lets near ties of the base network turn over either way)
+            wf = tt(want_flag[rows], torch.bool);other = torch.full((n,), -1e4, device=dev).scatter_reduce(0, own, logq.masked_fill(wf, -1e4), 'amax')
+            wanted = torch.zeros(n, device=dev).index_add_(0, own, torch.where(wf, logq, torch.zeros_like(logq)))
+            kl = kl + args.margin_weight * tt(multi[ds]) * torch.relu(args.margin - (wanted - other))
+        return kl, logt
 
     def measure(ds):
         net.eval();tot = dict(pol=0., pol_ref=0., val=0., val_ref=0.);choice = np.zeros(len(D['seat']), dtype=np.int64);v = np.zeros(len(D['seat']), dtype=np.float32)
@@ -164,6 +184,8 @@ def fit(args):
             vloss = ((val - zz) ** 2).mean() + args.value_keep * ((val - val0) ** 2).mean()
             loss = o.mean() + args.value_weight * vloss;loss.backward();torch.nn.utils.clip_grad_norm_(trained, 1.);opti.step()
             total += float(o.sum());tv += float(((val - zz) ** 2).sum())
+            if args.progress and (i // args.batch + 1) % args.progress == 0:
+                print(json.dumps(dict(epoch=epoch, batches=i // args.batch + 1, of=-(-len(order) // args.batch), seconds=round(time.time() - t0))), flush=True)
         m = measure(split['dev']);score = m['policy'] + args.value_weight * m['value_mse']
         history.append(dict(epoch=epoch, train_policy=round(total / max(1, len(order)), 5), train_value=round(tv / max(1, len(order)), 4),
                             **{k: (round(x, 5) if isinstance(x, float) else x) for k, x in m.items() if k != 'values'}))
@@ -173,14 +195,19 @@ def fit(args):
             bad += 1
             if bad >= args.patience:break
     net.load_state_dict(best[2]);res = {name: measure(split[name]) for name in ('dev', 'test')}
+    res['fitted_third'] = measure(split['train'][D['seed'][split['train']] % 3 == 0])  # how much of the fitted deals it learned (capacity)
     # S_{k+1}: the new value as P(win), fitted on the fitted and development deals (not the test deals)
     fitted = np.concatenate([split['train'], split['dev']]);allv = measure(fitted)['values'];c = calibrate(allv[fitted], D['z'][fitted])
     tactic_out = Path(args.tactic_out or out.with_suffix('.tactic.npz'));write_tactic(tactic_out, c)
     state = {k: x.detach().cpu() for k, x in net.state_dict().items()}
-    new = dict(payload, model=state, optimizer=None, weight_hash=state_hash(state));tmp = out.with_suffix('.tmp');torch.save(new, tmp);tmp.replace(out)
+    new = dict(payload, model=state, optimizer=None, weight_hash=state_hash(state))
+    if args.layers == 'all':new['memory_network'] = str(payload.get('memory_network') or base)  # the summary moved: the seat's memory must be carried by this network
+    tmp = out.with_suffix('.tmp');torch.save(new, tmp);tmp.replace(out)
     load(out, strict_engine=False)  # it must load as any checkpoint does
     clean = lambda m: {k: (round(x, 5) if isinstance(x, float) else x) for k, x in m.items() if k != 'values'}
-    report = dict(created=time.strftime('%Y-%m-%d %H:%M:%S'), kind='self-play distillation', base=str(base), data=dirs, trained_layers=list(TRAIN),
+    report = dict(created=time.strftime('%Y-%m-%d %H:%M:%S'), kind='self-play distillation', base=str(base), data=dirs,
+                  trained_layers=list(TRAIN) if args.layers == 'heads' else 'all', memory_network=new.get('memory_network'),
+                  margin=args.margin, margin_weight=args.margin_weight, change_weight=args.change_weight, fitted_third=clean(res['fitted_third']),
                   trained_parameters=int(sum(p.numel() for p in trained)), games=int(len(np.unique(D['seed']))), decisions=int(len(D['seat'])), searched=int(root.sum()),
                   split={name: dict(deals=int(len(np.unique(D['seed'][idx]))), decisions=int(len(idx))) for name, idx in split.items()},
                   epochs=best[1], lr=args.lr, target=args.target, change_mass=args.change_mass, tau=args.tau, floor=args.floor, value_weight=args.value_weight, value_keep=args.value_keep,
@@ -207,6 +234,14 @@ def main():
     ap.add_argument('--tau', type=float, default=.05, help='--target prior: a lead of this much multiplies an option\'s probability by e');ap.add_argument('--floor', type=float, default=.05)
     ap.add_argument('--value-weight', type=float, default=.5, help='weight of the critic\'s loss against the policy\'s')
     ap.add_argument('--value-keep', type=float, default=.25, help='the critic is also held this much to the base network\'s value (few games a round)')
+    ap.add_argument('--layers', choices=('heads', 'all'), default='heads',
+                    help='heads: only the layers after the decision summary (TRAIN); all: every layer -- the summary moves, so the new network '
+                         'can only play with the base network carrying its memory (the checkpoint names it: memory_network)')
+    ap.add_argument('--change-weight', type=float, default=1., help='the objective at the teacher\'s changes counts this many times')
+    ap.add_argument('--margin', type=float, default=0., help='> 0: hinge, the wanted move\'s log-probability this much above every other option\'s')
+    ap.add_argument('--margin-weight', type=float, default=1.)
+    ap.add_argument('--keep-every', type=int, default=1, help='> 1: only every K-th group of 5 deals (a smaller probe; the folds stay)')
+    ap.add_argument('--progress', type=int, default=0, help='> 0: a progress line every this many batches')
     fit(ap.parse_args())
 
 

@@ -23,6 +23,8 @@ TZ=timezone(timedelta(hours=8))
 # 2026-11-13 (user): the report shows only what the continuously trained model produces; one-off work (loss
 # attribution batches, isolated A/B pilots, engineering rehearsals, one-time benchmarks) stays out of it.
 CONTINUOUS_ONLY=True
+# 2026-11-27 (user): formal evaluations and the Hell training games play the shipped Hell network (recipe eval_opponent / hell_net).
+HELL_NAME='現在的地獄（u11712）'
 PHASES={'paused_for_rules_repair':'規則介接修復中（已安全存檔）','paused_by_user':'已依使用者要求暫停','scheduled_pause':'依排程暫停','collecting':'收集新訓練對局','training':'訓練中','human_pretraining':'人類牌譜預訓練',
         'stopped':'已停止','error':'發生錯誤','needs_review':'等待故障修復','starting':'啟動中',
         'analyzing':'分析與撰寫報告','watching':'正常監控','awaiting_agent':'等待 AI 修復',
@@ -576,7 +578,12 @@ def collect_ygo(root,focus):
     pending=status.get('pending_validation') or {}
     active=read(Path(pending['worker_directory'])/'state.json',{}) if pending.get('worker_directory') else {}
     old_ruler=read(root/'ai_lab/rounds/card01/benchmark.json',[])
-    return dict(root=root,focus=focus,run=run,status=status,metrics=metrics,validations=validations,rulers=rulers,old_ruler=old_ruler,
+    teacher=[]  # 2026-11-25: the search teacher's rounds (sim/tools/teacher_feed.py)
+    if (run/'teacher'/'history.jsonl').exists():
+        for line in (run/'teacher'/'history.jsonl').read_text(encoding='utf-8').splitlines():
+            try:teacher.append(json.loads(line))
+            except ValueError:pass
+    return dict(root=root,focus=focus,run=run,status=status,metrics=metrics,validations=validations,rulers=rulers,old_ruler=old_ruler,teacher=teacher,
                 running=busy(run.parent/f'{run.name}.lock'),learning_reports=collect_learning_reports(root,run,current_status=status),
                 migration=read(run/'migration.json'),preflight=read(run/'preflight.json'),guardian=read(run/'guardian/state.json',{}),
                 evaluation_migration=read(run/'evaluation-migration.json'),evaluation_active=active,attribution=collect_attribution(run),
@@ -748,6 +755,7 @@ def window_stats(rows):
     chose=sum((g.get(p) or {}).get('chose_avoided',0) for g in tips for p in ('cpp','hell'))
     return dict(first=rows[0]['update'],last=rows[-1]['update'],n=len(rows),hps=sorted({r.get('current_hp') for r in rows if r.get('current_hp')},reverse=True),
                 hell=weighted('baseline_games','baseline_win_rate'),versus=weighted('versus_games','versus_win_rate'),
+                duo=weighted('duo_games','duo_win_rate'),duo_share=(lambda x:sum(x)/len(x) if x else None)(metric('duo_policy_share')),
                 hell_extra=weighted('cpp_hell_extra_games','cpp_hell_extra_win_rate'),
                 entropy=sum(entropy)/len(entropy) if entropy else None,kl=kl[len(kl)//2] if kl else None,
                 decisions=cpp_rows/games if games else None,seconds=sum(r.get('batch_seconds') or 0 for r in rows)/len(rows),
@@ -779,15 +787,19 @@ def current_tip_settings(status,rows):
 
 
 def version_compare(data,versions):
-    """This version against the end of the previous one: the formal evaluations in each window and the training figures."""
+    """The current version against the updates just before it: the formal evaluations in each window and the training
+    figures.  2026-11-30: 'before' is the last BEFORE_WINDOW updates whatever version they belong to (versions changed
+    within an hour and 'the previous version' had 21 updates); the newest notice says what is being tried."""
     m=data['metrics'];s=data['status'];recipe=s.get('recipe') or {}
     if not versions or not m:return []
-    current=versions[-1];start=current['update'];previous=versions[-2]['update'] if len(versions)>1 else 0
-    after=[r for r in m if r['update']>start];before=[r for r in m if previous<r['update']<=start][-BEFORE_WINDOW:]
-    head=[f'<h2>這一版和上一版的差異</h2><p>目前版本：<b>{current["number"]}. {e(current["label"])}</b>（第 {start} 次更新後開始，{e(current.get("at") or "")}）。'
-          f'圖上標著數字的虛線是每次改設定的位置，滑鼠移到線上可看內容；版本清單在「設定」一節。</p>']
+    current=versions[-1];start=current['update']
+    after=[r for r in m if r['update']>start];before=[r for r in m if r['update']<=start][-BEFORE_WINDOW:]
+    notices=data['focus'].get('notices',[])
+    head=[f'<h2 id="now">目前在試的調整</h2><p>目前版本 <b>{current["number"]}. {e(current["label"])}</b>（第 {start:,} 次更新後開始，{e(current.get("at") or "")}）。'
+          '圖上標著數字的虛線是每次改設定的位置，滑鼠移到線上可看內容；完整版本清單在「設定與紀錄」。</p>']
+    if notices:head+=[f'<p class="note">{e(notices[0])}</p>']
     A,B=window_stats(after),window_stats(before)
-    if not A or not B:return head+['<p class="muted">新版本還沒有完成的更新，稍後就會出現比較。</p>']
+    if not A or not B:return head+['<p class="muted">這個版本還沒有完成的更新，稍後就會出現比較。</p>']
     def span(w):return f'第 {w["first"]}～{w["last"]} 次（{w["n"]} 次更新，{"、".join(str(h) for h in w["hps"])} 血）'
     def evaluations(low,high):
         by={}
@@ -801,24 +813,28 @@ def version_compare(data,versions):
     rate=lambda x:'—' if x[0] is None else f'{x[0]:.1%}（{x[1]:,} 局）'
     number=lambda x,f='{:.3f}':'—' if x is None else f.format(x)
     base=f'{recipe.get("entropy")}（固定）' if recipe.get('entropy') is not None else '—'
-    rows=[('涵蓋的更新',span(B),span(A),f'上一版取最後 {BEFORE_WINDOW} 次更新'),
-          ('正式驗證（勝／96，✓ 為達標）',bv,av,'固定出手對 4 秒舊地獄；77 勝以上達標'),
+    hell=HELL_NAME if recipe.get('hell_net') else '舊地獄'
+    duo=bool(recipe.get('duo_feed'))
+    rows=[('涵蓋的更新',span(B),span(A),f'改之前取最後 {BEFORE_WINDOW} 次更新（可能跨好幾個版本）'),
+          ('正式驗證（勝／96，✓ 為達標）',bv,av,(f'固定出手對{HELL_NAME}' if recipe.get('eval_opponent') else '固定出手對 4 秒舊地獄')+'；77 勝以上達標'),
           ('固定量尺（勝／96，10 對 10）',br,ar,'同一批牌局，最適合直接比較'),
-          ('訓練中對舊地獄（敵人 10 血）',rate(B['hell']),rate(A['hell']),'依機率抽樣出手；不含敵人加血或人類中盤局'),
+          (f'訓練中對{hell}（敵人 10 血）',rate(B['hell']),rate(A['hell']),'依機率抽樣出手；不含敵人加血或人類中盤局'),
           ('訓練中對過去的自己',rate(B['versus']),rate(A['versus']),''),
-          ('敵人加血局對舊地獄',rate(B['hell_extra']),rate(A['hell_extra']),''),
+          *([('訓練中對雙模型',rate(B['duo']),rate(A['duo']),''),
+             ('雙模型佔策略梯度',number(B['duo_share'],'{:.1%}'),number(A['duo_share'],'{:.1%}'),f'目標 {recipe.get("duo_share",0):.0%}')] if duo else []),
+          (f'敵人加血局對{hell}',rate(B['hell_extra']),rate(A['hell_extra']),''),
           ('探索程度 entropy（平均）',number(B['entropy']),number(A['entropy']),f'熵下限 {recipe["entropy_floor"]}' if recipe.get('entropy_floor') else ''),
-          ('探索獎勵係數',number(B['bonus'],'{:.4f}') if B['bonus'] is not None else base,number(A['bonus'],'{:.4f}') if A['bonus'] is not None else base,'新版為最後一次更新的值'),
+          ('探索獎勵係數',number(B['bonus'],'{:.4f}') if B['bonus'] is not None else base,number(A['bonus'],'{:.4f}') if A['bonus'] is not None else base,'這一版為最後一次更新的值'),
           ('每次更新的策略變化 KL（中位數）',number(B['kl'],'{:.4f}'),number(A['kl'],'{:.4f}'),''),
           ('每局決策數（C++ 局）',number(B['decisions'],'{:.0f}'),number(A['decisions'],'{:.0f}'),'包含中盤局；起點與對手組成會影響局長'),
-          ('價值網路對勝負的解釋比例',number(B['ev'],'{:.2f}'),number(A['ev'],'{:.2f}'),''),
+          *([('價值網路對勝負的解釋比例',number(B['ev'],'{:.2f}'),number(A['ev'],'{:.2f}'),'')] if A['ev'] is not None or B['ev'] is not None else []),
           ('每次更新秒數',number(B['seconds'],'{:.0f}'),number(A['seconds'],'{:.0f}'),''),
-          ('強制嘗試（每次更新）',number(B['tries'],'{:.0f}'),number(A['tries'],'{:.0f}'),'見「玩家提示」'),
+          *([('強制嘗試（每次更新）',number(B['tries'],'{:.0f}'),number(A['tries'],'{:.0f}'),'見「玩家提示」')] if A['tries'] or B['tries'] else []),
           ('選了不建議選項的比例',number(B['violations'],'{:.1%}'),number(A['violations'],'{:.1%}'),'在有策略提示的決策中；不是非法操作率')]
-    table=['<table><thead><tr><th>項目</th><th>上一版</th><th>這一版</th><th>說明</th></tr></thead><tbody>']
+    table=['<table><thead><tr><th>項目</th><th>改之前</th><th>這一版</th><th>說明</th></tr></thead><tbody>']
     table+=[f'<tr><td>{e(a)}</td><td>{e(b)}</td><td>{e(c)}</td><td class="muted">{e(d)}</td></tr>' for a,b,c,d in rows]+['</tbody></table>']
     note=('<p class="muted">正式驗證和量尺評的是權重的移動平均（約最近 200 次更新），所以新版本開始後約 200 次更新內的評估仍混有舊版本的權重；'
-          '訓練資料受抽樣方式、對手與起點組成影響；加血局另列，中盤局不計這些勝率。單靠訓練勝率不能判定棋力進步。</p>')
+          '訓練勝率受抽樣方式、對手與起點組成影響，單靠訓練勝率不能判定棋力進步。</p>')
     return head+table+[note]
 
 
@@ -865,20 +881,24 @@ def guided_section(data,marks):
     offer=(f'強制嘗試開啟時，推薦下法在每局第一次出現以 {recipe.get("guided_tries")} 的機率強制執行'
            f'{"（例外："+recipe["per_turn_rules"]+" 改成每回合第一次出現時擲骰）" if recipe.get("per_turn_rules") else ""}'
            f'{"；個別機率："+recipe["rule_rates"] if recipe.get("rule_rates") else ""}。') if tips['forced'] else ''
-    items=['<h2>玩家提示：模型實選與結果觀察</h2>',
+    # 2026-11-30: no forced try in this run (they were stopped at u5236) -> the forced columns and their verdict are left out.
+    any_forced=any(groups[rule]['forced'] for rule in order)
+    items=['<h2 id="tips">玩家提示：模型實選與結果觀察</h2>',
            f'<p class="muted">{e(current)}{e(offer)}'
-           '「優勢」是實際結果減去價值網路在那一步的預期，大於 0 代表做了之後比預期好。「模型自己選」是模型沒有被強制、自己挑時機這樣下；'
-           '強制是在第一次出現時就做，所以判決評的是「一有機會就做」，和模型自己挑時機的結果一起看。'
-           '範圍是平均值 ±2 個標準誤；這是描述性摘要，同局決策彼此相關，不等同獨立因果證據。</p>',
-           '<table><thead><tr><th>推薦的下法</th><th>強制次數</th><th>強制時的平均優勢</th><th>其中對舊地獄</th><th>模型自己選</th><th>自己選的平均優勢</th><th>判決</th></tr></thead><tbody>']
+           '「優勢」是實際結果減去價值網路在那一步的預期，大於 0 代表做了之後比預期好；「模型自己選」是模型沒有被強制、自己挑時機這樣下。'
+           +('強制是在第一次出現時就做，所以判決評的是「一有機會就做」，和模型自己挑時機的結果一起看。範圍是平均值 ±2 個標準誤；' if any_forced else '這段期間沒有強制嘗試，所以只列模型自己選的次數與平均優勢；')
+           +'這是描述性摘要，同局決策彼此相關，不等同獨立因果證據。</p>',
+           '<table><thead><tr><th>推薦的下法</th>'+('<th>強制次數</th><th>強制時的平均優勢</th><th>其中對舊地獄</th>' if any_forced else '')
+           +'<th>模型自己選</th><th>自己選的平均優勢</th>'+('<th>判決</th>' if any_forced else '')+'</tr></thead><tbody>']
     active=set((recipe.get('guided_rules') or '').split(',')) if recipe.get('guided_rules') else None
     for rule in order:
         g=groups[rule];n,mean,se=mean_spread(g['forced']);hn,hmean,_=mean_spread(g['hell']);fn,fmean,_=mean_spread(g['free'])
         spread='' if se is None else f'（{mean-2*se:+.3f}～{mean+2*se:+.3f}）'
         verdict=tip_verdict(n,mean,se);look=' class="good"' if verdict.startswith('支持') else ' class="bad"' if verdict.startswith('不支持') else ''
-        name=RULE_NAMES.get(rule,rule)+('（目前不強制）' if not tips['forced'] or active is not None and rule not in active else '')
-        items+=[f'<tr><td>{e(name)}</td><td>{n:,}</td><td>{"—" if mean is None else f"{mean:+.3f}"}{spread}</td>'
-                f'<td>{hn:,} 次{"" if hmean is None else f"，{hmean:+.3f}"}</td><td>{fn:,}</td><td>{"—" if fmean is None else f"{fmean:+.3f}"}</td><td{look}>{e(verdict)}</td></tr>']
+        name=RULE_NAMES.get(rule,rule)+('（目前不強制）' if any_forced and (not tips['forced'] or active is not None and rule not in active) else '')
+        forced_cells=(f'<td>{n:,}</td><td>{"—" if mean is None else f"{mean:+.3f}"}{spread}</td><td>{hn:,} 次{"" if hmean is None else f"，{hmean:+.3f}"}</td>' if any_forced else '')
+        items+=[f'<tr><td>{e(name)}</td>{forced_cells}<td>{fn:,}</td><td>{"—" if fmean is None else f"{fmean:+.3f}"}</td>'
+                +(f'<td{look}>{e(verdict)}</td>' if any_forced else '')+'</tr>']
     items+=['</tbody></table>']
     if series:
         top=max(.3,max(abs(y) for points in series.values() for _,y,_ in points))
@@ -914,6 +934,50 @@ def guided_section(data,marks):
     return items
 
 
+def teacher_section(data,marks):
+    """The search as the standing teacher (2026-11-25, user: 「讓搜尋在主訓練裡持續當老師」): what the teacher labels each round,
+    whether the network already picks the teacher's move on boards it has never trained on (measured when a round's file
+    first arrives), and how far the trained boards are from their target share."""
+    m=data['metrics'];rounds=data.get('teacher') or []
+    held=[(r['update'],r['teacher']) for r in m if r.get('teacher')]
+    fit=[(r['update'],r['metrics']) for r in m if (r.get('metrics') or {}).get('teacher_rows')]
+    if not rounds and not held and not fit:return []
+    items=['<h2 id="teacher">搜尋當老師（2026-11-25 起）</h2>',
+           '<p class="muted">老師在主模型自己的對局裡，把每個主要決策的每個選項都在 8 個從自己視角重抽的世界打到回合結束（不偷看對方的牌）；'
+           '某一步明顯比主模型的選擇好就記下來，對局照主模型自己的選擇走。PPO 每次更新多一項：把那一步的機率往上拉，拉到依領先加權後的目標比例就停。'
+           '正式驗證進行時老師暫停。</p>']
+    if held:
+        # cumulative over files: the share of the teacher's changes the network already picks on boards it has not trained on
+        pts=[];kept=[];c=f=0;kc=ka=0
+        for u,h in held:
+            c+=h['changes'];f+=h['found'];kc+=h.get('kept',0);ka+=round(h.get('kept_agree_rate',0)*h.get('kept',0))
+            if h['changes']:pts.append((u,h['found_rate'],f'這一輪 {h["found"]}／{h["changes"]}（目標過半的 {h["strong_found"]}／{h["strong"]}）；累計 {f}／{c}'))
+            if h.get('kept'):kept.append((u,h['kept_agree_rate'],f'這一輪 {h["kept_agree_rate"]:.1%}（{h["kept"]} 個）'))
+        top=max(.1,max([y for _,y,_ in pts]+[0]));top=-(-top*10//1)/10
+        items+=['<h3>沒訓練過的盤面：網路自己已經選到老師那一步的比例</h3>',
+                '<p class="muted">每一輪老師的資料第一次進來時、還沒拿來訓練之前量的（每點是一輪）。這是「搜尋學到的東西有沒有練進網路」的主要指標；'
+                '剛開始接近 0，往上走才表示網路開始分得出哪裡該換。</p>',
+                line_chart([('老師換的步，網路已經選對','#2a78d6',pts)],0,top,fmt='{:.0%}',marks=marks)]
+        if kept:
+            items+=['<p class="muted">對照：老師同意主模型的那些盤面，網路還維持原本選擇的比例（掉太多表示網路到處亂換）。</p>',
+                    line_chart([('老師同意的步，網路維持原選擇','#1baf7f',kept)],min(.5,min(y for _,y,_ in kept)//.1*.1),1,fmt='{:.0%}',marks=marks)]
+    if fit:
+        items+=['<h3>拿來訓練的盤面：老師那一步的機率和目標</h3>',
+                '<p class="muted">每次更新抽 512 筆老師的資料一起訓練；藍線是用到那一筆時網路給老師那步的機率平均，橘線是目標比例平均，綠線是已經到目標的比例（到了就不再拉）。</p>',
+                line_chart([('老師那步的機率','#2a78d6',[(u,x['teacher_mass'],f'{x["teacher_mass"]:.3f}（{x["teacher_rows"]} 筆，資料池 {x.get("teacher_window","?")} 筆）') for u,x in fit]),
+                            ('目標比例','#eb6834',[(u,x['teacher_target'],f'{x["teacher_target"]:.3f}') for u,x in fit]),
+                            ('已到目標','#1baf7f',[(u,x['teacher_satisfied'],f'{x["teacher_satisfied"]:.1%}') for u,x in fit])],0,1,fmt='{:.0%}',marks=marks)]
+    if rounds:
+        share=lambda x:'—' if x is None else f'{x:.0%}'
+        rows=[f'<tr><td>{r["round"]}</td><td>{r["at"][5:16]}</td><td class="num">{r["snapshot_update"]:,}</td><td class="num">{r["hp"]}</td><td class="num">{r["games"]}</td>'
+              f'<td class="num">{r["searched"]:,}</td><td class="num">{r["changed"]:,}</td><td class="num">{share(r.get("mean_m"))}</td>'
+              f'<td class="num">{r["minutes"]:.0f}（{r.get("suspended_minutes",0):.0f}）</td></tr>' for r in reversed(rounds[-8:])]
+        total=sum(r['changed'] for r in rounds);games=sum(r['games'] for r in rounds)
+        items+=[f'<h3>老師每一輪（共 {len(rounds)} 輪、{games:,} 副牌、{total:,} 個換步）</h3>',
+                '<table><thead><tr><th>輪</th><th>完成</th><th>用的權重（更新）</th><th>血</th><th>副牌</th><th>搜尋的決策</th><th>老師換的步</th><th>平均目標</th><th>分鐘（其中暫停）</th></tr></thead><tbody>']+rows+['</tbody></table>']
+    return items
+
+
 def concept_section(data):
     """The user's strategy concepts in the formal evaluations (fixed moves against the 4-second old Hell): per game."""
     evals=sorted(data['validations']+data.get('rulers',[]),key=lambda v:(v.get('update') or 0,v.get('kind')=='ruler'))[-12:]
@@ -935,8 +999,10 @@ def concept_section(data):
                     f'<td>{cell(c,"sets",True)}</td><td>{neg}</td><td>{cell(c,"negations_elsewhere")}</td><td>{cell(c,"black_twos",True)}</td><td>{hand}</td>'
                     f'<td>{cell(c,"turns_spent_no_damage")}／{cell(c,"turns_spending")}</td><td>{cell(c,"buffs_unneeded")}／{cell(c,"buffs")}</td>'
                     f'<td>{end_hand}</td><td>{wave}</td><td>{six}</td></tr>')
-    return ['<h2>概念對照表（正式驗證與量尺，每局平均）</h2>',
-            '<p class="muted">你 11-05 的打法概念在考試對局裡的實際表現（模型固定出手、對 4 秒舊地獄，只算模型這一方）：'
+    recipe=data['status'].get('recipe') or {}
+    against=f'對{HELL_NAME}' if recipe.get('eval_opponent') else '對 4 秒舊地獄'
+    return ['<h2 id="concept-table">概念對照表（正式驗證與量尺，每局平均）</h2>',
+            f'<p class="muted">你 11-05 的打法概念在考試對局裡的實際表現（模型固定出手、{against}，只算模型這一方）：'
             '難開的牌（SK、S5、C5、CK、黑三、HA、DA）不蓋；H2／紅 K 留給 HJ／HQ，最好在對方發動時對牌；保住黑二；牌力累積、不要有牌就打。'
             '這些是策略觀察指標，不是規則禁令；單次蓋牌、增益或沒造成傷害，可能有連段及防守用途，不能直接判定為失誤。'
             '「—」是加入該項計數之前的評估。「花了牌卻沒造成傷害的回合」以「沒傷害的回合／有花牌的回合」表示。'
@@ -1114,190 +1180,267 @@ def signal_pilot_section(data):
     return [item for item in items if item]
 
 
-def render_ygo(data):
-    s=data['status'];m=data['metrics'];vals=data['validations'];recipe=s.get('recipe') or {}
-    versions=ygo_versions(data);marks=version_marks(versions)
-    games=s.get('games') or {};streak=s.get('curriculum_streak') or {};target=read(data['root']/'ai_lab/target.json',{})
-    need=target.get('curriculum_consecutive_passes',1)
-    recent=m[-20:];hours=sum(r.get('batch_seconds',0) for r in recent)/3600
-    rate=sum(r.get('games',0)+r.get('baseline_games',0)+r.get('cpp_hell_extra_games',0) for r in recent)/hours if hours else 0
-    tips=current_tip_settings(s,m)
-    shaping=recipe.get('shaping') or 0
-    reward='以勝負為主'+(f'，另有係數 {shaping:g} 的局面潛勢引導' if shaping else '，沒有局面引導')
-    title=re.sub(r'\d+\s*血階段',f'{s.get("current_hp","—")} 血階段',data['focus'].get('title','ygo 式自我對戰訓練'))
-    items=[f'<h1>宣戰訓練報告</h1><p class="muted">最後更新：{datetime.now(TZ):%Y-%m-%d %H:%M:%S}（台灣時間）｜本頁每 15 秒重新載入。</p>',
-           f'<div class="banner"><b>{e(title)}</b><br>'
-           f'目標：新版 5 血對舊地獄 10 血，獨立勝率至少 80%（{ladder(data["root"])} 血逐級晉級，每級需連續 {need} 次正式驗證都達 80%，最後封存 80 局驗收）。<br>'
-           '方法：C++ 引擎同時跑數百局，網路在 GPU 一次推論整批決策；主力是跟自己、跟過去的自己對戰，另有 C++ 版舊地獄以訓練用 0.5 秒虛擬時鐘預算持續對戰。'
-           f'獎勵{reward}；玩家提示不直接加報酬：{e(tips["text"])}。'
-           '正式驗證規則不變：舊地獄每步 4 秒、96 局、雙方先後手。</div>']
-    cpp_eval=recipe.get('eval_backend')=='cpp-cuda'
-    if cpp_eval:
-        active=data.get('evaluation_active') or {}
-        items+=['<h2>固定量尺與正式驗證：C++／GPU</h2>',
-                '<p>規則結算與舊地獄搜尋由 C++ 在 CPU 執行，策略網路使用獨立 GPU 程序批次推論；每個選擇另以 CPU 精度核對，差異時採 CPU 結果。'
-                '對手仍為真實時間 4 秒／反應 1.6 秒，正式驗證 96 局、80%、連續三次；固定量尺 96 局、10 對 10 血，最終封存 80 局。'
-                'C++ 在相同秒數內可能搜尋更深，因此新舊協定成績分開；歷史檔保留，切換協定時已重新計算連續通過次數。</p>',
-                '<p><a href="prototype/docs/CPP_GPU_EVALUATION.md">切換與驗證報告</a></p>']
-        if active:
-            items+=[f'<p>GPU 驗證程序：{e(active.get("status","—"))}，{active.get("done",0)}/{active.get("total",96)} 局。'
-                    f'協定：{e(recipe.get("evaluation_protocol","—"))}。</p>']
-        finished=sorted([v for v in vals+data.get('rulers',[]) if v.get('backend_stats')],key=lambda v:v['update'])
-        if finished:
-            stats=finished[-1]['backend_stats']
-            carried=stats.get('carried',0)
-            scope=(f'總計 {stats.get("done",0)} 局（沿用 {carried} 局，本次補跑 {stats.get("done",0)-carried} 局）' if carried else f'{stats.get("done",0)} 局')
-            items+=[f'<p class="muted">最近完成批次：{scope}／本次 {stats.get("seconds",0):.1f} 秒，'
-                    f'GPU 決策 {stats.get("gpu_decisions",0):,} 次，CPU 精度修正 {stats.get("cpu_corrections",0):,} 次。</p>']
-    notices=data['focus'].get('notices',[])
-    if notices:
-        items+=[f'<p class="muted">{e(notices[0])}</p>']
-    if len(notices)>1:
-        items+=['<details><summary>歷史事件紀錄（當時狀態；現行設定以上方及設定表為準）</summary>']
-        items+=[f'<p class="muted">{e(notice)}</p>' for notice in notices[1:]]
-        items+=['</details>']
-    migration=data.get('migration')
-    if migration:
-        base=migration.get('source_update',0);preflight=data.get('preflight') or {};guard=data.get('guardian') or {}
-        report=data['root']/'docs/V1120_WORK.md'
-        items+=[f'<h2>新版規則修正與接續訓練</h2><p>規則：{e((s.get("rules") or {}).get("version","—"))}；'
-                f'原進度第 {base:,} 次，接入後已新增 {max(0,s.get("updates",0)-base):,} 次更新。'
-                f'完整狀態保全驗證：{"通過" if preflight.get("passed") else "待完成"}；'
-                f'故障通知：{e(phase_name(guard.get("status","尚未啟動")))}。</p>',
-                '<p>保留原權重、Adam、價值網路與其 Adam、凍結編碼器、EMA 及亂數。規則切換時已重新計算 8 血階段連續過關，'
-                '正式驗證仍為標準開局、舊地獄 4 秒、96 局、80%、連續三次；最終封存 80 局。'
-                '舊規則成績另存，不與現行協定直接比較。新版人類中盤只用於訓練，不混入正式驗證結果。</p>',
-                f'<p><a href="{quote(str(report.relative_to(data["root"].parent)).replace(chr(92),"/"))}">規則修正與驗證紀錄</a></p>']
-    last=s.get('last_validation') or {}
-    lv=(last.get('summary') or {})
-    items+=['<div class="cards">',
-            f'<div><span>目前階段</span><strong>{s.get("current_hp","—")} 血 → 對手 10 血</strong><span class="muted">已通過：{"、".join(str(x) for x in s.get("completed_stage_hps") or []) or "尚無"}</span></div>',
-            f'<div><span>連續達 80%</span><strong>{streak.get("passes",0) if streak.get("hp")==s.get("current_hp") else 0} / {need}</strong><span class="muted">最近正式驗證 {record_text(lv) if lv else "尚無"}{"（第 "+str(last.get("update"))+" 次更新）" if lv else ""}</span></div>',
-            f'<div><span>累計對局（含繼承進度）</span><strong>{sum(games.values()):,}</strong><span class="muted">自己 {games.get("selfplay",0):,}、過去的自己 {games.get("versus",0):,}、舊地獄 {games.get("baseline",0)+games.get("cpp_hell",0):,}、中盤 {games.get("human_midgame",0):,}</span></div>',
-            f'<div><span>訓練速度</span><strong>{rate:,.0f} 局／小時</strong><span class="muted">最近 {len(recent)} 次更新，含加血與中盤；累計 {s.get("updates",0)} 次更新、{s.get("samples",0):,} 個決策樣本；狀態：{e(phase_name(s.get("status","—")))}{"" if data["running"] else "（未執行）"}</span></div></div>']
-    pending=s.get('pending_validation')
-    if pending:
-        active=data.get('evaluation_active') or {}
-        complete=active.get('status')=='complete'
-        done=active.get('done',pending['done'])
-        items+=[f'<p>{"工作程序已完成，等待主訓練提交：" if complete else "正在進行："}<b>{e(pending["label"])}</b>（{done}/{pending["total"]} 局）。</p>']
-    items+=version_compare(data,versions)
-    # formal validation
-    items+=['<h2>正式驗證（舊地獄每步 4 秒、96 局）</h2>']
-    validation_start=max((data['focus'].get('rules_epoch') or {}).get('start_update',0),
-                         (data['focus'].get('evaluation_epoch') or {}).get('start_update',0),
-                         versions[-1]['update'] if versions else 0)
-    points=[(v['update'],v['summary']['win_rate'],f'第 {v["update"]} 次更新、{v["hp"]} 血：{v["summary"]["wins"]}/{v["summary"]["games"]}') for v in vals if v['update']>=validation_start]
-    if not validation_start and points:validation_start=points[0][0]
-    items+=[f'<p class="muted">圖表從最新版起點（第 {validation_start:,} 次更新）開始，保留累計更新編號；歷史驗證紀錄仍保留。</p>',
-            line_chart([('新版勝率','#2a78d6',points)],0,1,refs=[(.8,'降血門檻 80%')],xrange=(validation_start,s.get('updates',0)),marks=marks)]
-    if vals:
-        items+=['<table><thead><tr><th>#</th><th>更新</th><th>血量</th><th>勝／局</th><th>95% 區間</th><th>結論</th></tr></thead><tbody>']
-        for v in reversed(vals[-15:]):
-            q=v['summary'];low,high=q['wilson95'];verdict='達標' if v.get('passed') else '未達'
-            if v.get('advanced'):verdict+=f'，降到 {v.get("hp_after")} 血'
-            items+=[f'<tr><td>{v.get("number")}</td><td>{v["update"]}</td><td>{v["hp"]}</td><td>{record_text(q)}</td><td>{low:.0%}～{high:.0%}</td><td>{e(verdict)}</td></tr>']
-        items+=['</tbody></table>']
-    # fixed ruler
-    ruler=s.get('ruler') or []
-    if data['focus'].get('evaluation_epoch'):
-        ruler=[r for r in ruler if r.get('evaluation_protocol','python-wall4-cpu-v1')==data['focus']['evaluation_epoch']['protocol']]
-    items+=['<h2>固定量尺（同一組 96 局、10 血對 10 血、4 秒）</h2>',
-            '<p class="muted">每次都用同一批種子，只看同規則、同協定下的趨勢。舊方法在 v1.10.2 的 65/96 僅供歷史參考，不能直接與現行 C++／GPU 協定比較。</p>']
-    old=[h for h in data['old_ruler'] if h.get('rules')=='v1.10.2']
-    best_old=max((h['wins'] for h in old),default=None) if not cpp_eval else None
-    refs=[(best_old/96,f'舊方法最佳 {best_old}/96')] if best_old else []
-    items+=[f'<p class="muted">圖表同樣從最新版起點（第 {validation_start:,} 次更新）開始，歷史量尺紀錄仍保留。</p>',
-            line_chart([('新方法','#2a78d6',[(r['update'],r['win_rate'],f'{r["wins"]}/{r["games"]}') for r in ruler if r['update']>=validation_start])],0,1,refs=refs,
-                       xrange=(validation_start,s.get('updates',0)),label_last=True,marks=marks)]
-    if ruler:
-        items+=['<table><thead><tr><th>更新</th><th>勝／局</th><th>勝率</th><th>95% 區間</th><th>和舊方法最佳比</th></tr></thead><tbody>']
-        for r in reversed(ruler[-15:]):
-            low,high=r['wilson95'];diff=r['wins']-best_old if best_old else None
-            items+=[f'<tr><td>{r["update"]}</td><td>{r["wins"]}/{r["games"]}</td><td>{r["win_rate"]:.1%}</td><td>{low:.0%}～{high:.0%}</td>'
-                    f'<td>{"—" if diff is None else f"{diff:+d} 勝"}</td></tr>']
-        items+=['</tbody></table>']
-    nxt=(s.get('updates',0)//recipe.get('ruler_every',100)+1)*recipe.get('ruler_every',100) if recipe.get('ruler_every') else None
-    if nxt:items+=[f'<p class="muted">下一次固定量尺：第 {nxt} 次更新（與正式驗證同時到期時排隊，依序跑完）。</p>']
-    items+=render_learning_reports(data.get('learning_reports'),e,continuous_only=CONTINUOUS_ONLY)
-    # training trends
+def opponent_mix(m,start):
+    """2026-11-30 (user: the report is scattered; asked twice for the opponent mix): who the learner played in each update
+    of the current version (the last 20; the last 20 overall when the version has fewer than 5), the share of the PPO
+    policy weight each kind carried, and the learner's win rate (enemy 10 HP)."""
+    rows=[r for r in m if r['update']>start][-20:]
+    if len(rows)<5:rows=m[-20:]
+    if not rows:return None
+    n=len(rows)
+    def human(r):
+        h=r.get('human_learning')
+        return h if isinstance(h,dict) and h.get('update')==r['update'] else {}
+    tot=lambda f:sum(f(r) or 0 for r in rows)
+    versus=tot(lambda r:(r.get('versus_games') or 0)+(r.get('versus_extra_games') or 0)+(r.get('hoard_games') or 0))
+    versus_extra=tot(lambda r:r.get('versus_extra_games'))
+    hum=tot(lambda r:human(r).get('games'));hum_wins=tot(lambda r:human(r).get('wins'))
+    games=tot(lambda r:r.get('games'))
+    current=games-versus-hum;current_extra=max(0,tot(lambda r:r.get('enemy_hp_games'))-versus_extra)
+    hell=tot(lambda r:(r.get('cpp_hell_games') or 0)+(r.get('cpp_hell_extra_games') or 0)+(r.get('python_hell_games') or 0))
+    hell_extra=tot(lambda r:r.get('cpp_hell_extra_games'))
+    duo=tot(lambda r:r.get('duo_games'));duo_wins=tot(lambda r:r.get('duo_wins'))
+    weighted=lambda g,w:(tot(lambda r:(r.get(w) or 0)*(r.get(g) or 0))/tot(lambda r:r.get(g)) if tot(lambda r:r.get(g)) else None)
+    metric=lambda k:[r['metrics'][k] for r in rows if (r.get('metrics') or {}).get(k) is not None]
+    mean=lambda xs:sum(xs)/len(xs) if xs else None
+    hell_share=mean(metric('hell_policy_share'));duo_share=mean(metric('duo_policy_share'))
+    return dict(first=rows[0]['update'],last=rows[-1]['update'],n=n,current=current/n,current_extra=current_extra/n,versus=versus/n,versus_extra=versus_extra/n,
+                human=hum/n,human_rate=hum_wins/hum if hum else None,hell=hell/n,hell_extra=hell_extra/n,duo=duo/n,duo_rate=duo_wins/duo if duo else None,
+                versus_rate=weighted('versus_games','versus_win_rate'),hell_rate=weighted('cpp_hell_games','cpp_hell_win_rate'),
+                hell_share=hell_share,duo_share=duo_share,hell_weight=mean(metric('hell_weight')),duo_weight=mean(metric('duo_weight')))
+
+
+def opponent_section(data,marks,start):
+    """Opponents per update (table) and the training win rates (chart from the evaluation epoch on)."""
+    m=data['metrics'];recipe=data['status'].get('recipe') or {}
+    versions=ygo_versions(data);current=versions[-1]['update'] if versions else 0
+    mix=opponent_mix(m,current)
+    items=['<h2 id="opponents">對手組成與訓練中的勝率</h2>']
+    if mix:
+        pct=lambda x:'—' if x is None else f'{x:.0%}' if x>=.1 else f'{x:.1%}'
+        num=lambda x:f'{x:.1f}' if x<10 else f'{x:.0f}'
+        own=None if mix['hell_share'] is None else 1-mix['hell_share']-(mix['duo_share'] or 0)
+        hell=HELL_NAME if recipe.get('hell_net') else '舊地獄'
+        rows=[('現在的自己',num(mix['current']),num(mix['current_extra']),pct(own),'—','左右兩方都是目前的模型',3),
+              ('過去的自己',num(mix['versus']),num(mix['versus_extra']),None,pct(mix['versus_rate']),f'約 {recipe.get("versus_share",0):.0%} 的自我對局',0),
+              ('人類收尾前局面',num(mix['human']),'—',None,pct(mix['human_rate']),
+               ('雙方都由目前模型接手' if recipe.get('human_opponent')=='self' else '從人類牌譜的局面開局')+f'；約 {recipe.get("human_share",0):.0%} 的開局',0),
+              (hell,num(mix['hell']),num(mix['hell_extra']),pct(mix['hell_share']),pct(mix['hell_rate']),
+               f'資料加權約 {mix["hell_weight"]:.1f} 倍，目標 {recipe.get("hell_share",0):.0%}' if mix['hell_weight'] else '',1)]
+        if recipe.get('duo_feed') or mix['duo']:
+            rows.append(('雙模型（主模型＋搜尋）',num(mix['duo']),'—',pct(mix['duo_share']),pct(mix['duo_rate']),
+                         (f'資料加權約 {mix["duo_weight"]:.1f} 倍（上限 {recipe.get("duo_weight_cap") or recipe.get("hell_weight_cap",8):g}），目標 {recipe.get("duo_share",0):.0%}；另用 CPU 打，局數受 CPU 限制'
+                          if mix['duo_weight'] else ''),1))
+        body=[]
+        for name,g,extra,share,rate,note,span in rows:
+            cell='' if share is None else f'<td class="num" rowspan="{span}">{share}</td>' if span>1 else f'<td class="num">{share}</td>'
+            body.append(f'<tr><td>{e(name)}</td><td class="num">{g}</td><td class="num">{extra}</td>{cell}<td class="num">{rate}</td><td class="muted">{e(note)}</td></tr>')
+        items+=[f'<p class="muted">第 {mix["first"]:,}～{mix["last"]:,} 次更新（{mix["n"]} 次）的平均。「佔策略梯度」是每次 PPO 更新裡各類資料的權重比例；'
+                '自我對局類三種合計一個比例。勝率只算敵人 10 血的局，是訓練時照機率出手的勝率，不是正式驗證。</p>',
+                '<table><thead><tr><th>對手</th><th>每次更新局數</th><th>其中敵人加血</th><th>佔策略梯度</th><th>我方勝率</th><th>說明</th></tr></thead><tbody>']+body+['</tbody></table>']
     def rolling(key_games,key_rate,window=100):
-        """Rolling rate over the last `window` GAMES (not updates): validations pause old-Hell training games for
-        ~20 updates, and an update-count window would then average 1-8 games and spike."""
+        """Rolling rate over the last `window` GAMES (not updates): validations pause the Hell training games for
+        ~20 updates, and an update-count window would then average a few games and spike."""
         out=[]
         for k in range(len(m)):
-            if not m[k].get(key_games):continue
+            if m[k]['update']<start or not m[k].get(key_games):continue
             g=w=0.
             for r in reversed(m[:k+1]):
                 n=r.get(key_games) or 0;g+=n;w+=(r.get(key_rate) or 0)*n
                 if g>=window:break
             if g>=min(window,20):out.append((m[k]['update'],w/g,f'最近 {g:.0f} 局 {w:.0f} 勝'))
         return out
-    items+=['<h2>訓練中的勝率（最近至少 100 局，按完整批次納入）</h2><p class="muted">向前累加完整更新批次，至至少 100 局；資料不足時從至少 20 局開始顯示，實際局數見滑鼠提示。只計敵人 10 血的標準開局訓練，中盤與加血局另計。這是訓練抽樣勝率，不是正式驗證勝率。</p>',
-            line_chart([('對舊地獄（每步 0.5 秒）','#2a78d6',rolling('baseline_games','baseline_win_rate')),
-                        ('對過去的自己','#eb6834',rolling('versus_games','versus_win_rate')),
-                        # 2026-11-17: the past self playing with the hoarding habit (--hoard-share); empty before it started.
-                        ('對囤牌型的過去自己','#7a5195',rolling('hoard_games','hoard_win_rate'))],0,1,refs=[(.5,'50%')],marks=marks)]
-    # Old-Hell training games are few per update (about 4-8): running totals since the run started, shown only in the
-    # recent-updates table (the cumulative-record charts were removed on 2026-11-12 at the user's request).
-    cumulative=[];hell_games=hell_wins=0.
-    for r in m:
-        g=r.get('baseline_games') or 0;hell_games+=g;hell_wins+=(r.get('baseline_win_rate') or 0)*g
-        cumulative.append((round(hell_games),round(hell_wins)))
-    items+=guided_section(data,marks)
+    series=[(f'對{HELL_NAME if recipe.get("hell_net") else "地獄"}','#2e9e6b',rolling('cpp_hell_games','cpp_hell_win_rate')),
+            ('對雙模型（主模型＋搜尋）','#c9a227',rolling('duo_games','duo_win_rate')),
+            ('對過去的自己','#eb6834',rolling('versus_games','versus_win_rate')),
+            ('對囤牌型的過去自己','#7a5195',rolling('hoard_games','hoard_win_rate'))]
+    series=[x for x in series if x[2]]  # 2026-11-30: series without data since the start (old Hell 0.5 s, hoarding) are left out
+    items+=[f'<h3>訓練中的勝率（從第 {start:,} 次更新、換成現在的對手起）</h3>',
+            '<p class="muted">每點向前累加完整更新批次到至少 100 局（資料不足時從 20 局開始畫，實際局數見滑鼠提示）；只算敵人 10 血的標準開局，中盤與加血局不算。'
+            '這是訓練時照機率出手的勝率，不是正式驗證。</p>',
+            line_chart(series,0,1,refs=[(.5,'50%')],xrange=(start,data['status'].get('updates',0)),marks=marks)]
+    return items
+
+
+def render_ygo(data):
+    """2026-11-30 (user: 「目前的報告內容滿發散的，重新整理一次報告中的內容」): one order from the top -- where training stands,
+    what is being tried now, the results, who it plays, the search, play concepts, learning health, settings and history.
+    Charts run from the switch to the current opponent (evaluation epoch), not from the latest recipe version, so a recipe
+    change no longer empties them; stale old-Hell / forced-try columns and series without data are left out."""
+    s=data['status'];m=data['metrics'];vals=data['validations'];recipe=s.get('recipe') or {}
+    versions=ygo_versions(data);marks=version_marks(versions)
+    games=s.get('games') or {};streak=s.get('curriculum_streak') or {};target=read(data['root']/'ai_lab/target.json',{})
+    need=target.get('curriculum_consecutive_passes',1)
+    recent=m[-20:];hours=sum(r.get('batch_seconds',0) for r in recent)/3600
+    rate=sum(r.get('games',0)+r.get('baseline_games',0)+r.get('cpp_hell_extra_games',0) for r in recent)/hours if hours else 0
+    seconds=sum(r.get('batch_seconds',0) for r in recent)/len(recent) if recent else 0
+    tips=current_tip_settings(s,m)
+    shaping=recipe.get('shaping') or 0
+    reward='以勝負為主'+(f'，另有係數 {shaping:g} 的局面潛勢引導' if shaping else '，沒有局面引導')
+    neural=bool(recipe.get('eval_opponent'));opponent=HELL_NAME if neural else '舊地獄'
+    cpp_eval=recipe.get('eval_backend')=='cpp-cuda'
+    epoch=max((data['focus'].get('rules_epoch') or {}).get('start_update',0),(data['focus'].get('evaluation_epoch') or {}).get('start_update',0))
+    if not epoch and vals:epoch=vals[0]['update']
+    now_update=s.get('updates',0)
+    # --- header and where training stands
+    opponents=['現在的自己',f'過去的自己（約 {recipe.get("versus_share",0):.0%}）']
+    if recipe.get('human_share'):opponents.append(f'人類收尾前局面（約 {recipe["human_share"]:.0%} 的開局）')
+    if recipe.get('hell_net') or recipe.get('cpp_hell_threads'):opponents.append(f'{opponent if recipe.get("hell_net") else "C++ 舊地獄"}（佔策略梯度 {recipe.get("hell_share",0):.0%}）')
+    if recipe.get('duo_feed'):opponents.append(f'雙模型＝主模型＋搜尋（目標佔策略梯度 {recipe.get("duo_share",0):.0%}）')
+    toc=[('now','目前在試的調整'),('validation','正式驗證'),('ruler','固定量尺'),('opponents','對手組成與訓練勝率'),('teacher','搜尋當老師'),
+         ('human-learning-results','概念測驗與中盤接手'),('concept-table','概念對照表'),('tips','玩家提示'),('health','學習診斷'),('settings','設定與紀錄')]
+    items=[f'<h1>宣戰訓練報告</h1><p class="muted">最後更新：{datetime.now(TZ):%Y-%m-%d %H:%M:%S}（台灣時間）｜本頁每 15 秒重新載入。</p>',
+           f'<div class="banner"><b>目標：</b>5 血對{opponent} 10 血，獨立勝率至少 80%（{ladder(data["root"])} 血逐級晉級，每級要連續 {need} 次正式驗證都達 80%，最後封存 80 局驗收）。<br>'
+           f'<b>對手：</b>{"、".join(e(x) for x in opponents)}。<br>'
+           f'<b>方法：</b>C++ 引擎同時跑數百局、GPU 整批推論；獎勵{reward}；玩家提示不直接加報酬：{e(tips["text"])}。</div>']
+    last=s.get('last_validation') or {};lv=(last.get('summary') or {})
+    recent_vals=vals[-8:];rv_games=sum(v['summary']['games'] for v in recent_vals)
+    rv=sum(v['summary']['wins'] for v in recent_vals)/rv_games if rv_games else None
+    ruler=s.get('ruler') or []
+    if data['focus'].get('evaluation_epoch'):
+        ruler=[r for r in ruler if r.get('evaluation_protocol','python-wall4-cpu-v1')==data['focus']['evaluation_epoch']['protocol']]
+    passes=streak.get('passes',0) if streak.get('hp')==s.get('current_hp') else 0
+    items+=['<div class="cards">',
+            f'<div><span>目前階段</span><strong>{s.get("current_hp","—")} 血，連過 {passes} / {need}</strong><span class="muted">對手 10 血；已通過：{"、".join(str(x) for x in s.get("completed_stage_hps") or []) or "尚無"}</span></div>',
+            f'<div><span>正式驗證（最近 {len(recent_vals)} 次平均）</span><strong>{"—" if rv is None else f"{rv:.1%}"}</strong><span class="muted">最近一次 {record_text(lv) if lv else "尚無"}'
+            f'{"（第 "+format(last.get("update"),",")+" 次更新）" if lv else ""}；門檻 80%</span></div>',
+            f'<div><span>固定量尺（最近一次）</span><strong>{ruler[-1]["wins"]}/{ruler[-1]["games"]}</strong><span class="muted">第 {ruler[-1]["update"]:,} 次更新；前幾次 {"、".join(str(r["wins"]) for r in ruler[-4:-1]) or "—"}</span></div>' if ruler else
+            '<div><span>固定量尺</span><strong>尚無</strong></div>',
+            f'<div><span>訓練速度</span><strong>{3600/seconds if seconds else 0:,.0f} 次更新／小時</strong><span class="muted">每次約 {seconds:.0f} 秒、{rate:,.0f} 局／小時；累計 {now_update:,} 次更新、{sum(games.values()):,} 局；'
+            f'狀態：{e(phase_name(s.get("status","—")))}{"" if data["running"] else "（未執行）"}</span></div></div>']
+    pending=s.get('pending_validation')
+    if pending:
+        active=data.get('evaluation_active') or {};complete=active.get('status')=='complete';done=active.get('done',pending['done'])
+        items+=[f'<p>{"工作程序已完成，等待主訓練提交：" if complete else "正在進行："}<b>{e(pending["label"])}</b>（{done}/{pending["total"]} 局）。</p>']
+    items+=['<nav class="toc">'+''.join(f'<a href="#{k}">{e(t)}</a>' for k,t in toc)+'</nav>']
+    # --- what is being tried now
+    items+=version_compare(data,versions)
+    # --- results
+    items+=[f'<h2 id="validation">正式驗證（對{e(opponent) if neural else "舊地獄每步 4 秒"}、96 局）</h2>',
+            f'<p class="muted">從第 {epoch:,} 次更新（換成現在的對手）起；每 {recipe.get("eval_every",40)} 次更新一次，77 勝以上算達標，連續 {need} 次才降 1 血。'
+            '評的是權重的移動平均（約最近 200 次更新），所以改設定後約 200 次更新內仍混有舊設定的權重。</p>']
+    points=[(v['update'],v['summary']['win_rate'],f'第 {v["update"]} 次更新、{v["hp"]} 血：{v["summary"]["wins"]}/{v["summary"]["games"]}') for v in vals if v['update']>=epoch]
+    avg=[]
+    for k in range(len(points)):
+        window=points[max(0,k-7):k+1]
+        if len(window)==8:avg.append((points[k][0],sum(p[1] for p in window)/8,f'第 {points[k][0]} 次更新為止 8 次平均 {sum(p[1] for p in window)/8:.1%}'))
+    items+=[line_chart([('每次','#2a78d6',points),('8 次平均','#172c39',avg)],0,1,refs=[(.8,'降血門檻 80%')],xrange=(epoch,now_update),marks=marks)]
+    if vals:
+        items+=['<table><thead><tr><th>#</th><th>更新</th><th>血量</th><th>勝／局</th><th>95% 區間</th><th>結論</th></tr></thead><tbody>']
+        for v in reversed(vals[-10:]):
+            q=v['summary'];low,high=q['wilson95'];verdict='達標' if v.get('passed') else '未達'
+            if v.get('advanced'):verdict+=f'，降到 {v.get("hp_after")} 血'
+            items+=[f'<tr><td>{v.get("number")}</td><td>{v["update"]}</td><td>{v["hp"]}</td><td>{record_text(q)}</td><td>{low:.0%}～{high:.0%}</td><td>{e(verdict)}</td></tr>']
+        items+=['</tbody></table>']
+    items+=[f'<h2 id="ruler">固定量尺（同一組 96 局、10 血對 10 血、{"對"+e(HELL_NAME) if neural else "4 秒"}）</h2>',
+            f'<p class="muted">每次都用同一批牌局，最適合看趨勢；從第 {epoch:,} 次更新起（換對手之前對舊地獄的量尺最後約 86～92/96，不能直接比較）。</p>',
+            line_chart([('量尺','#2a78d6',[(r['update'],r['win_rate'],f'{r["wins"]}/{r["games"]}') for r in ruler if r['update']>=epoch])],0,1,
+                       xrange=(epoch,now_update),label_last=True,marks=marks)]
+    if ruler:
+        items+=['<table><thead><tr><th>更新</th><th>勝／局</th><th>勝率</th><th>95% 區間</th></tr></thead><tbody>']
+        for r in reversed(ruler[-8:]):
+            low,high=r['wilson95']
+            items+=[f'<tr><td>{r["update"]}</td><td>{r["wins"]}/{r["games"]}</td><td>{r["win_rate"]:.1%}</td><td>{low:.0%}～{high:.0%}</td></tr>']
+        items+=['</tbody></table>']
+    nxt=(now_update//recipe.get('ruler_every',100)+1)*recipe.get('ruler_every',100) if recipe.get('ruler_every') else None
+    if nxt:items+=[f'<p class="muted">下一次固定量尺：第 {nxt:,} 次更新（與正式驗證同時到期時排隊，依序跑完）。</p>']
+    # --- opponents, the search, play concepts
+    items+=opponent_section(data,marks,epoch)
+    items+=teacher_section(data,marks)
+    items+=render_learning_reports(data.get('learning_reports'),e,continuous_only=CONTINUOUS_ONLY)
     items+=concept_section(data)
+    items+=guided_section(data,marks)
     if not CONTINUOUS_ONLY:
         items+=attribution_section(data)
         items+=signal_pilot_section(data)
+    # --- learning health
     floor=recipe.get('entropy_floor')
-    items+=['<h2>學習診斷</h2>',
+    items+=['<h2 id="health">學習診斷</h2>',
             '<p class="muted">探索程度（entropy）越低，模型越只走同一種下法；虛線數字是版本變更。'
-            f'{f"熵低於下限 {floor} 時，探索獎勵會自動調高（下方第二張圖）。" if floor else ""}</p>',
+            f'{f"熵低於下限 {floor} 時，探索獎勵會自動調高（第二張圖）。" if floor else ""}</p>',
             line_chart([('探索程度 entropy','#2a78d6',[(r['update'],r['metrics'].get('entropy',0),f'{r["metrics"].get("entropy",0):.3f}') for r in m if r.get('metrics')])],0,1,fmt='{:.2f}',
                        refs=[(floor,f'熵下限 {floor}')] if floor else (),marks=marks)]
     bonus=[(r['update'],r['entropy_bonus'],f'{r["entropy_bonus"]:.4f}') for r in m if r.get('entropy_bonus') is not None]
     if bonus:
         items+=[line_chart([('探索獎勵係數','#7a5195',bonus)],0,max(.06,max(y for _,y,_ in bonus)),fmt='{:.3f}',
                            refs=[(recipe.get('entropy'),f'基本 {recipe.get("entropy")}')]+([(recipe['entropy_max'],f'上限 {recipe["entropy_max"]}')] if recipe.get('entropy_max') else []),
-                           xrange=(bonus[0][0]-1,s.get('updates',0)),label_last=True,marks=marks)]
+                           xrange=(bonus[0][0]-1,now_update),label_last=True,marks=marks)]
     items+=[line_chart([('勝負估計誤差','#eb6834',[(r['update'],r['metrics'].get('value_loss',0),f'{r["metrics"].get("value_loss",0):.3f}') for r in m if r.get('metrics')])],0,.6,fmt='{:.2f}',marks=marks)]
-    # recent updates
-    items+=['<h2>最近的更新</h2><p class="muted">「舊地獄（累計）」僅涵蓋本續訓目錄有逐批紀錄、敵人 10 血的標準開局訓練；不含繼承舊局、加血局與中盤局，與頁首累計對局的範圍不同。</p>'
-            '<table><thead><tr><th>更新</th><th>時間</th><th>C++ 局</th><th>訓練樣本</th><th>耗時</th><th>每小時局數</th><th>舊地獄局（累計）</th><th>對舊地獄勝率（累計）</th><th>對過去自己</th>'
-            '<th>熵</th><th>強制嘗試</th></tr></thead><tbody>']
-    for r,(games_so_far,wins_so_far) in reversed(list(zip(m,cumulative))[-10:]):
-        vr=r.get('versus_win_rate');ent=(r.get('metrics') or {}).get('entropy');tries=(r.get('guided') or {}).get('forced')
-        rate_so_far=f'{wins_so_far/games_so_far:.1%}（{wins_so_far}/{games_so_far}）' if games_so_far else '—'
-        items+=[f'<tr><td>{r["update"]}</td><td>{e(r["time"][11:16])}</td><td>{r["games"]}</td><td>{r["rows"]:,}</td><td>{r["batch_seconds"]:.0f} 秒</td>'
-                f'<td>{r.get("selfplay_games_per_hour",0):,}</td><td>{games_so_far:,}（本次 +{r.get("baseline_games",0)}）</td><td>{rate_so_far}</td>'
-                f'<td>{"—" if vr is None else f"{vr:.0%}"}</td><td>{"—" if ent is None else f"{ent:.3f}"}</td><td>{"—" if tries is None else tries}</td></tr>']
+    items+=['<h3>最近的更新</h3><table><thead><tr><th>更新</th><th>時間</th><th>耗時</th><th>自我對局</th><th>地獄局</th><th>雙模型局</th><th>雙模型份量</th><th>訓練樣本</th>'
+            '<th>對過去自己</th><th>熵</th><th>KL</th></tr></thead><tbody>']
+    for r in reversed(m[-10:]):
+        x=r.get('metrics') or {};vr=r.get('versus_win_rate');ent=x.get('entropy');kl=x.get('approx_kl');share=x.get('duo_policy_share')
+        items+=[f'<tr><td>{r["update"]}</td><td>{e(r["time"][11:16])}</td><td>{r.get("batch_seconds",0):.0f} 秒</td><td>{r.get("games",0)}</td>'
+                f'<td>{(r.get("cpp_hell_games") or 0)+(r.get("cpp_hell_extra_games") or 0)}</td><td>{r.get("duo_games") or 0}</td><td>{"—" if share is None else f"{share:.1%}"}</td>'
+                f'<td>{r.get("rows",0):,}</td><td>{"—" if vr is None else f"{vr:.0%}"}</td><td>{"—" if ent is None else f"{ent:.3f}"}</td><td>{"—" if kl is None else f"{kl:.4f}"}</td></tr>']
     items+=['</tbody></table>']
-    items+=['<h2>設定</h2><table><tbody>',
+    # --- settings and history
+    day=recipe.get('day_cpp_threads') or recipe.get('day_hell_threads')
+    if recipe.get('hell_net'):
+        hell_text=(f'；{HELL_NAME}（每步選最高分）同時 {recipe.get("cpp_hell_concurrent")} 局，每次更新最多取 {recipe.get("cpp_hell_backlog")} 局、佔策略梯度 {recipe.get("hell_share",0):.0%}'
+                   f'（每列最多 {recipe.get("hell_weight_cap",8):g} 倍）')
+    elif recipe.get('cpp_hell_threads'):
+        hell_text=f'；C++ 舊地獄同時 {recipe.get("cpp_hell_concurrent")} 局（虛擬時鐘預算 {recipe.get("cpp_hell_budget",.5)} 秒）'
+    else:
+        hell_text=f'；背景 {recipe.get("baseline_workers")} 個程序對舊地獄（每步 {recipe.get("baseline_budget")} 秒）'
+    threads=(f'白天自我對局 {recipe.get("day_cpp_threads") or "依 CPU 預算"} 條、地獄局 {recipe.get("day_hell_threads") or recipe.get("cpp_hell_threads")} 條 C++ 執行緒；'
+             '平日 18:00～02:00 全部程序合計限用一半 CPU，自動減少' if day else
+             f'地獄局 {recipe.get("cpp_hell_threads")} 條 C++ 執行緒，自我對局依 CPU 預算；平日 18:00～02:00 全部程序合計限用一半 CPU' if recipe.get('cpp_hell_threads') else '')
+    rules=(s.get('rules') or {}).get('version','—')
+    migration=data.get('migration');rules_link=''
+    if migration:
+        report=data['root']/'docs/V1120_WORK.md'
+        rules_link=f'；<a href="{quote(str(report.relative_to(data["root"].parent)).replace(chr(92),"/"))}">規則修正與驗證紀錄</a>'
+    finished=sorted([v for v in vals+data.get('rulers',[]) if v.get('backend_stats')],key=lambda v:v['update'])
+    stats=finished[-1]['backend_stats'] if finished else {}
+    eval_text=(f'每 {recipe.get("eval_every")} 次更新正式驗證一次、每 {recipe.get("ruler_every")} 次跑固定量尺；'
+               +(f'規則由 C++ 結算，受測模型與{HELL_NAME}在獨立 GPU 程序批次推論、每步選分數最高的選項，每個選擇另以 CPU 精度核對；驗證用 {recipe.get("eval_workers")} 條 C++ 執行緒、GPU 同時 {recipe.get("eval_concurrent")} 局，不寫入訓練資料'
+                 if cpp_eval else '正式驗證與固定量尺另用程序跑，不寫入訓練資料')
+               +(f'；最近一批 {stats.get("done",0)} 局 {stats.get("seconds",0):.0f} 秒' if stats else ''))
+    items+=['<h2 id="settings">設定與紀錄</h2><table><tbody>',
             f'<tr><td>學習</td><td>學習率 {recipe.get("learning_rate")}、探索 {recipe.get("entropy")}'
             f'{"（熵下限 "+str(recipe["entropy_floor"])+"：低於下限時自動調高，最高 "+str(recipe.get("entropy_max"))+"）" if recipe.get("entropy_floor") else ""}'
             f'、每批 {recipe.get("epochs")} 遍 × {recipe.get("minibatch")} 筆、勝負估計權重 {recipe.get("value_weight")}（額外練 {recipe.get("value_epochs")} 遍）、PPO 裁切 {recipe.get("clip")}</td></tr>',
-            f'<tr><td>對局</td><td>每次更新 {recipe.get("games_per_update")} 局 C++（同時 {recipe.get("concurrent")} 局，其中約 {recipe.get("versus_share",0):.0%} 對過去的自己）'
-            f'{"，C++ 舊地獄 "+str(recipe["cpp_hell_threads"])+" 條執行緒、同時 "+str(recipe.get("cpp_hell_concurrent"))+" 局（虛擬時鐘預算 "+str(recipe.get("cpp_hell_budget",.5))+" 秒）" if recipe.get("cpp_hell_threads") else "，背景 "+str(recipe.get("baseline_workers"))+" 個程序對舊地獄（每步 "+str(recipe.get("baseline_budget"))+" 秒）"}'
-            + (f'，另有 C++ 搜尋 {recipe.get("eval_workers")} 條執行緒、GPU 同時 {recipe.get("eval_concurrent")} 局（舊地獄真實時間 4 秒），驗證不寫入 PPO 資料</td></tr>' if cpp_eval else
-             f'{"，另 "+str(recipe["eval_workers"])+" 個程序專跑正式驗證與固定尺（舊地獄 4 秒），驗證期間訓練對舊地獄不中斷" if recipe.get("eval_workers") else "，正式驗證與訓練共用這些程序"}</td></tr>'),
+            f'<tr><td>對局</td><td>每次更新 {recipe.get("games_per_update")} 局 C++（同時 {recipe.get("concurrent")} 局，其中約 {recipe.get("versus_share",0):.0%} 對過去的自己'
+            f'{"、約 "+format(recipe["human_share"],".0%")+" 從人類收尾前局面開局" if recipe.get("human_share") else ""}）{hell_text}</td></tr>',
+            *([f'<tr><td>雙模型對手</td><td>另用 CPU 跑「主模型＋搜尋（只在自己回合往後看一回合）」當對手的整局，我方照最新存檔抽樣出手；'
+               f'每次更新最多取 {recipe.get("duo_backlog")} 局、存檔落後超過 {recipe.get("duo_max_age")} 次更新的不用，加權到約佔策略梯度 {recipe.get("duo_share",0):.0%}'
+               f'（每列最多 {recipe.get("duo_weight_cap") or recipe.get("hell_weight_cap",8):g} 倍）；正式驗證進行時暫停</td></tr>'] if recipe.get('duo_feed') else []),
+            *([f'<tr><td>CPU</td><td>{threads}</td></tr>'] if threads else []),
             f'<tr><td>血量</td><td>{"約 "+format(recipe["enemy_hp_share"],".0%")+" 的訓練對局讓敵人加血（上限：目前血量 − 4，至少 2），模型維持目前這一級的血量；正式驗證永遠敵人 10 血" if recipe.get("enemy_hp_share") else "訓練對局都是目前這一級的考試條件（敵人 10 血）"}</td></tr>',
             f'<tr><td>評分與權重</td><td>{"優勢由訓練專用的完整資訊價值網路計算（只用來評分，策略網路輸入不變）" if recipe.get("critic")=="full" else "優勢由策略網路自己的價值頭計算"}'
             f'{"；正式驗證與量尺評權重的移動平均（每次更新 "+str(recipe["ema"])+"）" if recipe.get("ema") else ""}</td></tr>',
-            f'<tr><td>玩家提示</td><td>{e(tips["text"])}；提示不直接加報酬。初始糾正設定 {recipe.get("advice") or 0}，上方顯示本批有效狀態。</td></tr>',
-            f'<tr><td>評估</td><td>每 {recipe.get("eval_every")} 次更新正式驗證一次、每 {recipe.get("ruler_every")} 次跑固定量尺</td></tr>',
-            f'<tr><td>規則</td><td>{e((s.get("rules") or {}).get("version","—"))}（C++ 移植版已驗證與 Python 逐步一致）</td></tr>',
+            f'<tr><td>玩家提示</td><td>{e(tips["text"])}；提示不直接加報酬。</td></tr>',
+            f'<tr><td>評估</td><td>{e(eval_text)}；<a href="prototype/docs/CPP_GPU_EVALUATION.md">C++／GPU 驗證說明</a></td></tr>',
+            f'<tr><td>規則</td><td>{e(rules)}（C++ 移植版已驗證與 Python 逐步一致）{rules_link}</td></tr>',
             f'<tr><td>起點</td><td>{e(s.get("init_from") or "—")}</td></tr>',
             network_row(s),'</tbody></table>']
     if versions:
-        items+=['<h3>版本紀錄</h3><p class="muted">每次改設定（重新啟動時生效）。編號對應圖上的虛線；「技術細節」是設定檔裡改動的項目（舊值 → 新值）。</p>',
+        items+=[f'<details><summary>版本紀錄（共 {len(versions)} 版；編號對應圖上的虛線）</summary>',
+                '<p class="muted">每次改設定（重新啟動時生效）；「技術細節」是設定檔裡改動的項目（舊值 → 新值）。</p>',
                 '<table><thead><tr><th>#</th><th>從第幾次更新後</th><th>時間</th><th>內容</th><th>技術細節</th></tr></thead><tbody>']
         for v in reversed(versions):
             detail='、'.join(f'{k}: {"—" if a is None else a} → {"—" if b is None else b}' for k,(a,b) in v['changes'].items())
             items+=[f'<tr><td>{v["number"]}</td><td>{v["update"]}</td><td>{e(v.get("at") or "—")}</td><td>{e(v["label"])}</td><td class="muted">{e(detail or "—")}</td></tr>']
-        items+=['</tbody></table>']
+        items+=['</tbody></table></details>']
+    notices=data['focus'].get('notices',[])
+    if len(notices)>1:
+        items+=[f'<details><summary>歷史事件紀錄（{len(notices)-1} 則，新的在上；當時狀態，現行設定以上方為準）</summary>']
+        items+=[f'<p class="muted">{e(notice)}</p>' for notice in notices[1:]]
+        items+=['</details>']
     audit=data['root']/'docs/REPORT_CONTENT_AUDIT_20261112.md'
-    if audit.exists():items+=['<p><a href="prototype/docs/REPORT_CONTENT_AUDIT_20261112.md">報告內容校核紀錄（2026-11-12）</a></p>']
-    style='body{font:16px/1.7 "Segoe UI","Microsoft JhengHei",sans-serif;margin:0;background:#f2f5f8;color:#172c39}main{max-width:1120px;margin:30px auto;padding:30px;background:white;border-radius:16px}h1{margin-top:0}h2{margin-top:30px;border-bottom:1px solid #dae3e9;padding-bottom:6px}.muted{color:#587080;font-size:14px}.banner{background:#e6f0fb;border-left:5px solid #2367a5;padding:15px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:22px}.cards div{background:#f0f5f7;border-radius:10px;padding:16px}.cards span,.cards strong{display:block}.cards strong{font-size:22px;margin-top:6px}table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{padding:9px;text-align:left;border-bottom:1px solid #dde5eb;vertical-align:top}th{background:#f2f6f9}.chart{width:100%;height:auto;max-width:760px;display:block}.tick{font-size:11px;fill:#52514e}.legend{font-size:14px}.legend span{margin-right:16px;white-space:nowrap}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.marktext{font-size:10px;fill:#8a6d3b;font-weight:600}.good{color:#1d7a46;font-weight:600}.bad{color:#b4462d;font-weight:600}@media(max-width:650px){main{margin:0;padding:16px}table{display:block;overflow:auto;white-space:nowrap}}'
+    if audit.exists():items+=['<p class="muted"><a href="prototype/docs/REPORT_CONTENT_AUDIT_20261112.md">報告內容校核紀錄（2026-11-12）</a></p>']
+    style=('body{font:16px/1.7 "Segoe UI","Microsoft JhengHei",sans-serif;margin:0;background:#f2f5f8;color:#172c39}main{max-width:1120px;margin:30px auto;padding:30px;background:white;border-radius:16px}'
+           'h1{margin-top:0}h2{margin-top:36px;border-bottom:1px solid #dae3e9;padding-bottom:6px;scroll-margin-top:12px}h3{margin-top:24px}.muted{color:#587080;font-size:14px}'
+           '.banner{background:#e6f0fb;border-left:5px solid #2367a5;padding:15px}.note{background:#fff8e6;border-left:4px solid #c9a227;padding:10px 14px;font-size:15px}'
+           '.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:22px}.cards div{background:#f0f5f7;border-radius:10px;padding:16px}'
+           '.cards span,.cards strong{display:block}.cards strong{font-size:22px;margin-top:6px}'
+           '.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:18px 0 0;padding:10px 14px;background:#f6f8fa;border-radius:10px;font-size:14px}.toc a{color:#2367a5;text-decoration:none}.toc a:hover{text-decoration:underline}'
+           'table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}th,td{padding:9px;text-align:left;border-bottom:1px solid #dde5eb;vertical-align:top}th{background:#f2f6f9}td.num{white-space:nowrap}'
+           'details{margin:12px 0}summary{cursor:pointer;font-weight:600;color:#2367a5}'
+           '.chart{width:100%;height:auto;max-width:760px;display:block}.tick{font-size:11px;fill:#52514e}.legend{font-size:14px}.legend span{margin-right:16px;white-space:nowrap}'
+           '.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.marktext{font-size:10px;fill:#8a6d3b;font-weight:600}'
+           '.good{color:#1d7a46;font-weight:600}.bad{color:#b4462d;font-weight:600}@media(max-width:650px){main{margin:0;padding:16px}table{display:block;overflow:auto;white-space:nowrap}}')
     return '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="15"><title>宣戰訓練報告</title><style>'+style+'</style></head><body><main>'+''.join(items)+'</main></body></html>'
 
 

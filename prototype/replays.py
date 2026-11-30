@@ -101,6 +101,8 @@ def event_label(game,actor,action,prompt=None):
             'start_operation':'開始操作','end_operation':'操作結束','pass':'不插入','release_domain':'放棄維持域','discard_equip':'捨棄矛','revert':'還原定義'}
     if kind=='choose':
         q=prompt or game.prompt
+        if q and q.get('context',{}).get('kind')=='recover' and q['context'].get('base') in ('S2','C2'):
+            return f'{name} 選擇回收卷軸（不公開目標）'
         if q and q.get('context',{}).get('kind') in ('discard','end_discard','ritual_save'):
             return f'{name} 捨棄手牌 {len(action.get("values",[]))} 張（不公開牌名）'
         selected=[o['label'] for o in q.get('options',[]) if o['value'] in action.get('values',[])] if q else []
